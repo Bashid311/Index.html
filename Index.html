@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="bn" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ম্যানেজমেন্ট ড্যাশবোর্ড ও রিপোর্ট সিস্টেম</title>
+
+    <!-- Bengali Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Firebase App & Realtime Database CDN -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <!-- html2canvas for Screenshot & PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- SheetJS for Excel Download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- jsPDF for PDF Download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        /* Force Light Background */
+        html, body {
+            background-color: #f8fafc !important;
+            color: #0f172a !important;
+        }
+
+        /* Bengali Font Settings */
+        * {
+            font-family: 'Noto Sans Bengali', 'Hind Siliguri', sans-serif !important;
+            font-variant-ligatures: normal !important;
+            font-feature-settings: "liga" 1, "clig" 1, "calt" 1, "mset" 1 !important;
+            text-rendering: optimizeLegibility !important;
+            -webkit-font-smoothing: antialiased !important;
+            -moz-osx-font-smoothing: grayscale !important;
+        }
+
+        #master-report-zone, #table-only-container, .custom-report-table {
+            background-color: #ffffff !important;
+        }
+
+        .custom-report-table {
+            border-collapse: separate !important;
+            border-spacing: 0;
+            width: 100%;
+            border: 2px solid #000000;
+        }
+
+        .custom-report-table th {
+            background-color: #0d9488 !important;
+            color: #ffffff !important;
+            border-bottom: 2px solid #0f172a;
+            border-top: 1.5px solid #0f172a;
+            border-left: 1px solid #64748b;
+            border-right: 1px solid #64748b;
+            text-align: center;
+            padding: 10px 6px;
+            font-weight: 700;
+            font-size: 13px;
+            vertical-align: middle !important;
+            position: relative;
+        }
+
+        .hdr-text {
+            position: relative;
+            z-index: 10 !important;
+            display: inline-block;
+            color: #ffffff !important;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        /* সাধারণ সেল বর্ডার */
+        .custom-report-table td {
+            border-bottom: 1.5px solid #64748b !important;
+            border-left: 1px solid #94a3b8 !important;
+            border-right: 1px solid #94a3b8 !important;
+            padding: 8px 6px;
+            text-align: center;
+            font-size: 13px;
+            color: #0f172a;
+            font-weight: 600;
+        }
+
+        /* 🔄 ডিভাইডার বর্ডার */
+        .custom-report-table th.col-grp-start,
+        .custom-report-table td.col-grp-start {
+            border-left: 3px solid #000000 !important;
+        }
+
+        .custom-report-table th.col-grp-end,
+        .custom-report-table td.col-grp-end {
+            border-right: 3px solid #000000 !important;
+        }
+
+        .custom-report-table th.main-hdr-bg {
+            background-color: #0f766e !important;
+        }
+
+        /* Highlight Logic */
+        .custom-report-table td.cell-green-achieved {
+            background-color: #16a34a !important;
+            color: #ffffff !important;
+            font-weight: 700 !important;
+        }
+        .custom-report-table td.cell-green-light {
+            background-color: #dcfce7 !important;
+            color: #14532d !important;
+            font-weight: 700 !important;
+        }
+        .custom-report-table td.cell-yellow-alert {
+            background-color: #fef08a !important;
+            color: #713f12 !important;
+            font-weight: 700 !important;
+        }
+        .custom-report-table td.cell-red-soft {
+            background-color: #fee2e2 !important;
+            color: #991b1b !important;
+            font-weight: 700 !important;
+        }
+        .custom-report-table td.cell-red-alert {
+            background-color: #dc2626 !important;
+            color: #ffffff !important;
+            font-weight: 700 !important;
+        }
+
+        .col-hidden {
+            display: none !important;
+        }
+        .col-action {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="bg-teal-700 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <h1 class="text-xl font-bold">ফিল্ড অফিসার ম্যানেজমেন্ট ড্যাশবোর্ড</h1>
+                <!-- 👁️ পেজ ওপেন কাউন্টার ব্যাজ -->
+                <div class="bg-teal-900/80 border border-teal-400 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-inner">
+                    <span class="text-teal-200">👁️ মোট ভিজিট:</span>
+                    <span id="page-visit-count" class="text-amber-300 font-bold text-sm">০</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2 flex-wrap">
+                <button onclick="setReportMode('monthly')" id="btn-mode-monthly" class="bg-teal-900 border border-teal-500 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition">
+                    মাসিক ভিউ
+                </button>
+                <button onclick="setReportMode('daily')" id="btn-mode-daily" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition">
+                    দৈনিক ভিউ
+                </button>
+                <button onclick="setReportMode('both')" id="btn-mode-both" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition">
+                    একসাথে দেখুন (মাসিক + দৈনিক)
+                </button>
+
+                <div id="container-month-select" class="flex items-center space-x-2 bg-teal-800 px-3 py-1.5 rounded-lg">
+                    <label for="global-month" class="text-sm font-medium">মাস:</label>
+                    <input type="month" id="global-month" class="bg-white text-slate-800 px-2 py-1 rounded text-sm focus:outline-none">
+                </div>
+
+                <div id="container-date-select" class="hidden flex items-center space-x-2 bg-teal-800 px-3 py-1.5 rounded-lg">
+                    <label for="global-date" class="text-sm font-medium">তারিখ:</label>
+                    <input type="date" id="global-date" class="bg-white text-slate-800 px-2 py-1 rounded text-sm focus:outline-none">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 py-6 flex-grow w-full space-y-8">
+
+        <!-- Legend Bar -->
+        <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+            <span class="text-slate-700 font-bold">🎯 এসিভমেন্ট কালার গাইড:</span>
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="px-2.5 py-1 rounded bg-emerald-600 text-white">১০০%+ (অ্যাচিভড) / রিটেইল ৬০%+</span>
+                <span class="px-2.5 py-1 rounded bg-green-100 text-green-900 border border-green-300">৯০% - ৯৯% (উত্তম) / রিটেইল ৫০%</span>
+                <span class="px-2.5 py-1 rounded bg-yellow-200 text-yellow-900 border border-yellow-300">৮০% - ৮৯% (সতর্কতা) / রিটেইল ৪০%</span>
+                <span class="px-2.5 py-1 rounded bg-red-100 text-red-900 border border-red-300">< ৮০% (নিম্ন) / রিটেইল < ৪০%</span>
+            </div>
+        </div>
+
+        <!-- Input Section -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <h3 id="form-title" class="text-lg font-bold text-teal-700 mb-4">ফিল্ড অফিসার তথ্য যোগ / আপডেট করুন</h3>
+            <form id="officer-form" onsubmit="saveOfficerData(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <input type="hidden" id="officer-id">
+                
+                <div class="col-span-full">
+                    <label class="block text-sm font-medium mb-1">ফিল্ড অফিসারের নাম</label>
+                    <input type="text" id="officer-name" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="নাম লিখুন">
+                </div>
+
+                <!-- Monthly Regular & Fan Value Inputs -->
+                <div id="container-reg-val-target">
+                    <label class="block text-sm font-medium mb-1">রেগুলার টার্গেট</label>
+                    <input type="number" step="any" id="reg-value-target" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
+                </div>
+                <div id="container-reg-val-achieve">
+                    <label class="block text-sm font-medium mb-1">রেগুলার অর্জন</label>
+                    <input type="number" step="any" id="reg-value-achieve" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
+                </div>
+
+                <div id="container-fan-val-target">
+                    <label class="block text-sm font-medium mb-1 text-teal-800">ফ্যান টার্গেট</label>
+                    <input type="number" step="any" id="fan-value-target" class="w-full border border-teal-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none bg-teal-50/20" placeholder="০">
+                </div>
+                <div id="container-fan-val-achieve">
+                    <label class="block text-sm font-medium mb-1 text-teal-800">ফ্যান অর্জন</label>
+                    <input type="number" step="any" id="fan-value-achieve" class="w-full border border-teal-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none bg-teal-50/20" placeholder="০">
+                </div>
+
+                <!-- Daily Value Inputs -->
+                <div id="container-daily-val-target" class="hidden">
+                    <label class="block text-sm font-medium mb-1 text-amber-800">দৈনিক অর্ডার টার্গেট</label>
+                    <input type="number" step="any" id="daily-value-target" class="w-full border border-amber-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="০">
+                </div>
+                <div id="container-daily-val-achieve" class="hidden">
+                    <label class="block text-sm font-medium mb-1 text-amber-800">দৈনিক অর্ডার অর্জন</label>
+                    <input type="number" step="any" id="daily-value-achieve" class="w-full border border-amber-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none" placeholder="০">
+                </div>
+                <div id="container-delivery-input" class="hidden">
+                    <label class="block text-sm font-medium mb-1 text-amber-800">ডেলিভারি ভ্যালু</label>
+                    <input type="number" step="any" id="delivery-value" class="w-full border border-amber-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none bg-amber-50/30" placeholder="০">
+                </div>
+
+                <!-- PG Inputs -->
+                <div id="pg-monthly-target">
+                    <label class="block text-sm font-medium mb-1">পিজি টার্গেট</label>
+                    <input type="number" id="pg-target" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
+                </div>
+                <div id="pg-monthly-achieve">
+                    <label class="block text-sm font-medium mb-1">পিজি অর্জন</label>
+                    <input type="number" id="pg-achieve" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
+                </div>
+
+                <div id="pg-daily-lighting" class="hidden">
+                    <label class="block text-sm font-medium mb-1 text-amber-800">পিজি - লাইটিং</label>
+                    <input type="number" id="pg-lighting" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
+                </div>
+                <div id="pg-daily-accessories" class="hidden">
+                    <label class="block text-sm font-medium mb-1 text-amber-800">পিজি - একসেসরিজ</label>
+                    <input type="number" id="pg-accessories" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
+                </div>
+                <div id="pg-daily-fan" class="hidden">
+                    <label class="block text-sm font-medium mb-1 text-amber-800">পিজি - ফ্যান</label>
+                    <input type="number" id="pg-fan" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
+                </div>
+
+                <!-- Retail & Memo Inputs -->
+                <div>
+                    <label class="block text-sm font-medium mb-1">রিটেইল টার্গেট</label>
+                    <input type="number" id="retail-target" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">রিটেইল অর্জন</label>
+                    <input type="number" id="retail-achieve" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">মেমো টার্গেট</label>
+                    <input type="number" id="memo-target" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">মেমো অর্জন</label>
+                    <input type="number" id="memo-achieve" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none" placeholder="০">
+                </div>
+
+                <div class="col-span-full flex gap-3 mt-4">
+                    <button type="submit" id="submit-btn" class="bg-teal-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg text-sm font-medium transition">সংরক্ষণ করুন</button>
+                    <button type="reset" onclick="resetForm()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-6 py-2 rounded-lg text-sm font-medium transition">রিসেট</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Master Zone -->
+        <div id="master-report-zone" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+            
+            <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm font-bold text-slate-700">👁️ মেইন কলাম হাইড/শো করুন:</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-700">
+                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
+                        <input type="checkbox" id="chk-col-value" checked onchange="toggleMainColumn('mcol-value', this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
+                        <span>IMS</span>
+                    </label>
+                    <label id="lbl-chk-delivery" class="hidden inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
+                        <input type="checkbox" id="chk-col-delivery" checked onchange="toggleMainColumn('mcol-delivery', this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
+                        <span>ডেলিভারি ভ্যালু</span>
+                    </label>
+                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
+                        <input type="checkbox" id="chk-col-pg" checked onchange="toggleMainColumn('mcol-pg', this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
+                        <span>পিজি (PG)</span>
+                    </label>
+                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
+                        <input type="checkbox" id="chk-col-retail" checked onchange="toggleMainColumn('mcol-retail', this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
+                        <span>রিটেইল</span>
+                    </label>
+                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
+                        <input type="checkbox" id="chk-col-memo" checked onchange="toggleMainColumn('mcol-memo', this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
+                        <span>মেমো</span>
+                    </label>
+                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
+                        <input type="checkbox" id="chk-col-mark" checked onchange="toggleMainColumn('mcol-mark', this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
+                        <span>মার্ক</span>
+                    </label>
+                    <label class="inline-flex items-center space-x-2 cursor-pointer bg-white px-3 py-1.5 rounded border border-slate-200 shadow-sm hover:bg-teal-50">
+                        <input type="checkbox" id="chk-col-action" onchange="toggleActionColumn(this.checked)" class="rounded text-teal-600 focus:ring-teal-500 w-4 h-4">
+                        <span>কার্যক্রম (এডিট/ডিলিট)</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center flex-wrap gap-4 border-b border-slate-200 pb-3">
+                <h3 class="font-bold text-teal-800 text-base">ফিল্ড অফিসার পারফরম্যান্স ড্যাশবোর্ড</h3>
+                
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="downloadPdfReport()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 shadow-sm">
+                        <span>📄 PDF ফাইল ডাউনলোড করুন</span>
+                    </button>
+                    <button onclick="downloadExcelReport()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 shadow-sm">
+                        <span>📥 Excel ফাইল ডাউনলোড করুন</span>
+                    </button>
+                    <button onclick="takeTableScreenshot('table-only-container', 'Performance_Report')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 shadow-sm">
+                        <span>📸 স্ক্রিনশট নিন</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="table-only-container" class="bg-white p-4 rounded-lg space-y-6 w-full overflow-x-auto border border-slate-100">
+                
+                <!-- Monthly Table Block -->
+                <div id="block-monthly" class="space-y-3">
+                    <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                        <h2 class="text-lg font-bold text-teal-800 tracking-wide">মাসিক পারফরম্যান্স রিপোর্ট</h2>
+                        <span class="screenshot-time-tag hidden text-xs font-semibold text-slate-500"></span>
+                    </div>
+
+                    <table id="tbl-monthly" class="w-full custom-report-table min-w-[1200px]">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" class="align-middle w-12"><span class="hdr-text">নং</span></th>
+                                <th rowspan="2" class="align-middle min-w-[140px] col-grp-end"><span class="hdr-text">ফিল্ড অফিসার</span></th>
+                                
+                                <th colspan="7" class="main-hdr-bg col-grp-start col-grp-end mcol-value"><span class="hdr-text">IMS</span></th>
+                                
+                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-pg"><span class="hdr-text">পিজি (PG)</span></th>
+                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-retail"><span class="hdr-text">রিটেইল</span></th>
+                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-memo"><span class="hdr-text">মেমো</span></th>
+                                <th rowspan="2" class="align-middle col-grp-start col-grp-end mcol-mark min-w-[80px] bg-teal-800"><span class="hdr-text">মার্ক</span></th>
+                                <th rowspan="2" class="align-middle col-action min-w-[130px]"><span class="hdr-text">কার্যক্রম</span></th>
+                            </tr>
+                            <tr>
+                                <th class="col-grp-start mcol-value"><span class="hdr-text">রেগুলার টার্গেট</span></th>
+                                <th class="mcol-value"><span class="hdr-text">রেগুলার অর্জন</span></th>
+                                <th class="col-grp-end mcol-value"><span class="hdr-text">রেগুলার %</span></th>
+                                
+                                <th class="col-grp-start mcol-value"><span class="hdr-text">ফ্যান টার্গেট</span></th>
+                                <th class="mcol-value"><span class="hdr-text">ফ্যান অর্জন</span></th>
+                                <th class="col-grp-end mcol-value"><span class="hdr-text">ফ্যান %</span></th>
+                                
+                                <th class="col-grp-start col-grp-end mcol-value bg-teal-800"><span class="hdr-text">IMS মোট %</span></th>
+
+                                <th class="col-grp-start mcol-pg"><span class="hdr-text">টার্গেট</span></th>
+                                <th class="mcol-pg"><span class="hdr-text">অর্জন</span></th>
+                                <th class="col-grp-end mcol-pg"><span class="hdr-text">%</span></th>
+
+                                <th class="col-grp-start mcol-retail"><span class="hdr-text">টার্গেট</span></th>
+                                <th class="mcol-retail"><span class="hdr-text">অর্জন</span></th>
+                                <th class="col-grp-end mcol-retail"><span class="hdr-text">%</span></th>
+
+                                <th class="col-grp-start mcol-memo"><span class="hdr-text">টার্গেট</span></th>
+                                <th class="mcol-memo"><span class="hdr-text">অর্জন</span></th>
+                                <th class="col-grp-end mcol-memo"><span class="hdr-text">%</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-monthly"></tbody>
+                    </table>
+                </div>
+
+                <!-- Daily Table Block -->
+                <div id="block-daily" class="space-y-3 hidden">
+                    <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                        <h2 id="title-daily-table" class="text-lg font-bold text-amber-800 tracking-wide">দৈনিক পারফরম্যান্স রিপোর্ট</h2>
+                        <span class="screenshot-time-tag hidden text-xs font-semibold text-slate-500"></span>
+                    </div>
+
+                    <table id="tbl-daily" class="w-full custom-report-table min-w-[900px]">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" class="align-middle w-12"><span class="hdr-text">নং</span></th>
+                                <th rowspan="2" class="align-middle min-w-[140px] col-grp-end"><span class="hdr-text">ফিল্ড অফিসার</span></th>
+                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-value"><span class="hdr-text">অর্ডার ভ্যালু</span></th>
+                                <th rowspan="2" class="align-middle min-w-[110px] col-grp-start col-grp-end mcol-delivery"><span class="hdr-text">ডেলিভারি ভ্যালু</span></th>
+                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-pg"><span class="hdr-text">পিজি (PG)</span></th>
+                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-retail"><span class="hdr-text">রিটেইল</span></th>
+                                <th colspan="3" class="main-hdr-bg col-grp-start col-grp-end mcol-memo"><span class="hdr-text">মেমো</span></th>
+                                <th rowspan="2" class="align-middle col-action min-w-[130px]"><span class="hdr-text">কার্যক্রম</span></th>
+                            </tr>
+                            <tr>
+                                <th class="col-grp-start mcol-value"><span class="hdr-text">টার্গেট</span></th>
+                                <th class="mcol-value"><span class="hdr-text">অর্জন</span></th>
+                                <th class="col-grp-end mcol-value"><span class="hdr-text">%</span></th>
+                                <th class="col-grp-start mcol-pg"><span class="hdr-text">লাইটিং</span></th>
+                                <th class="mcol-pg"><span class="hdr-text">একসেসরিজ</span></th>
+                                <th class="col-grp-end mcol-pg"><span class="hdr-text">ফ্যান</span></th>
+                                <th class="col-grp-start mcol-retail"><span class="hdr-text">টার্গেট</span></th>
+                                <th class="mcol-retail"><span class="hdr-text">অর্জন</span></th>
+                                <th class="col-grp-end mcol-retail"><span class="hdr-text">%</span></th>
+                                <th class="col-grp-start mcol-memo"><span class="hdr-text">টার্গেট</span></th>
+                                <th class="mcol-memo"><span class="hdr-text">অর্জন</span></th>
+                                <th class="col-grp-end mcol-memo"><span class="hdr-text">%</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-daily"></tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-4 mt-auto text-center text-xs text-slate-500">
+        &copy; 2026 ফিল্ড অফিসার ম্যানেজমেন্ট ড্যাশবোর্ড সিস্টেম।
+    </footer>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCy1N8c7xcvdj7PSXgZtNbi2v_Bw5TBfwI",
+            authDomain: "ims-tracker.firebaseapp.com",
+            databaseURL: "https://ims-tracker-default-rtdb.firebaseio.com",
+            projectId: "ims-tracker",
+            storageBucket: "ims-tracker.firebasestorage.app",
+            messagingSenderId: "700641716627",
+            appId: "1:700641716627:web:602334ceb951a05a9aa066",
+            measurementId: "G-CGB4Z8J20T"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.database();
+
+        let currentMode = 'monthly';
+        let selectedMonth = new Date().toISOString().slice(0, 7);
+        let selectedDate = new Date().toISOString().slice(0, 10);
+        let officersData = {};
+
+        const columnStates = {
+            'mcol-value': true,
+            'mcol-delivery': true,
+            'mcol-pg': true,
+            'mcol-retail': true,
+            'mcol-memo': true,
+            'mcol-mark': true
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const monthInput = document.getElementById('global-month');
+            const dateInput = document.getElementById('global-date');
+            
+            monthInput.value = selectedMonth;
+            dateInput.value = selectedDate;
+
+            monthInput.addEventListener('change', (e) => {
+                selectedMonth = e.target.value;
+                renderAllTables();
+            });
+
+            dateInput.addEventListener('change', (e) => {
+                selectedDate = e.target.value;
+                document.getElementById('title-daily-table').innerText = `দৈনিক পারফরম্যান্স রিপোর্ট (${selectedDate})`;
+                renderAllTables();
+            });
+
+            initFirebaseListeners();
+            trackAndDisplayPageViews(); // 👁️ পেজ ভিউ ট্র্যাকার শুরু
+        });
+
+        /* 👁️ পেজ ভিজিট ট্র্যাক করার ফাংশন */
+        function trackAndDisplayPageViews() {
+            const visitsRef = db.ref('page_views');
+
+            // ১. প্রতিবার পেজ ওপেন হলে কাউন্ট ১ বাড়াবে
+            visitsRef.transaction((currentViews) => {
+                return (currentViews || 0) + 1;
+            });
+
+            // ২. রিয়েল-টাইমে ভিজিটর সংখ্যা আপডেট দেখাবে
+            visitsRef.on('value', (snapshot) => {
+                const totalViews = snapshot.val() || 0;
+                const viewElem = document.getElementById('page-visit-count');
+                if (viewElem) {
+                    viewElem.innerText = totalViews.toLocaleString('bn-BD'); // বাংলায় সংখ্যা ফরম্যাট
+                }
+            });
+        }
+
+        function toggleMainColumn(colClass, isVisible) {
+            columnStates[colClass] = isVisible;
+            const elements = document.querySelectorAll(`.${colClass}`);
+            elements.forEach(el => {
+                if (isVisible) {
+                    el.classList.remove('col-hidden');
+                } else {
+                    el.classList.add('col-hidden');
+                }
+            });
+        }
+
+        function toggleActionColumn(isVisible) {
+            const actionElements = document.querySelectorAll('.col-action');
+            actionElements.forEach(el => {
+                if (isVisible) {
+                    el.style.setProperty('display', 'table-cell', 'important');
+                } else {
+                    el.style.setProperty('display', 'none', 'important');
+                }
+            });
+        }
+
+        function applyColumnVisibility() {
+            for (let colClass in columnStates) {
+                toggleMainColumn(colClass, columnStates[colClass]);
+            }
+            const actionChk = document.getElementById('chk-col-action');
+            if (actionChk) {
+                toggleActionColumn(actionChk.checked);
+            }
+        }
+
+        function setReportMode(mode) {
+            currentMode = mode;
+            const btnMonthly = document.getElementById('btn-mode-monthly');
+            const btnDaily = document.getElementById('btn-mode-daily');
+            const btnBoth = document.getElementById('btn-mode-both');
+
+            const monthContainer = document.getElementById('container-month-select');
+            const dateContainer = document.getElementById('container-date-select');
+
+            const blockMonthly = document.getElementById('block-monthly');
+            const blockDaily = document.getElementById('block-daily');
+
+            const regValT = document.getElementById('container-reg-val-target');
+            const regValA = document.getElementById('container-reg-val-achieve');
+            const fanValT = document.getElementById('container-fan-val-target');
+            const fanValA = document.getElementById('container-fan-val-achieve');
+            
+            const dailyValT = document.getElementById('container-daily-val-target');
+            const dailyValA = document.getElementById('container-daily-val-achieve');
+            const deliveryInputContainer = document.getElementById('container-delivery-input');
+
+            const pgMonthlyTarget = document.getElementById('pg-monthly-target');
+            const pgMonthlyAchieve = document.getElementById('pg-monthly-achieve');
+            const pgDailyLighting = document.getElementById('pg-daily-lighting');
+            const pgDailyAccessories = document.getElementById('pg-daily-accessories');
+            const pgDailyFan = document.getElementById('pg-daily-fan');
+
+            const lblDelivery = document.getElementById('lbl-chk-delivery');
+
+            btnMonthly.className = "bg-teal-600 hover:bg-teal-700 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition";
+            btnDaily.className = "bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition";
+            btnBoth.className = "bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition";
+
+            if (mode === 'daily') {
+                btnDaily.className = "bg-amber-800 border border-amber-400 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition";
+                monthContainer.classList.add('hidden');
+                dateContainer.classList.remove('hidden');
+
+                blockMonthly.classList.add('hidden');
+                blockDaily.classList.remove('hidden');
+
+                regValT.classList.add('hidden');
+                regValA.classList.add('hidden');
+                fanValT.classList.add('hidden');
+                fanValA.classList.add('hidden');
+
+                dailyValT.classList.remove('hidden');
+                dailyValA.classList.remove('hidden');
+                deliveryInputContainer.classList.remove('hidden');
+
+                pgMonthlyTarget.classList.add('hidden');
+                pgMonthlyAchieve.classList.add('hidden');
+                pgDailyLighting.classList.remove('hidden');
+                pgDailyAccessories.classList.remove('hidden');
+                pgDailyFan.classList.remove('hidden');
+
+                lblDelivery.classList.remove('hidden');
+
+            } else if (mode === 'both') {
+                btnBoth.className = "bg-indigo-900 border border-indigo-400 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition";
+                monthContainer.classList.remove('hidden');
+                dateContainer.classList.remove('hidden');
+
+                blockMonthly.classList.remove('hidden');
+                blockDaily.classList.remove('hidden');
+
+                regValT.classList.remove('hidden');
+                regValA.classList.remove('hidden');
+                fanValT.classList.remove('hidden');
+                fanValA.classList.remove('hidden');
+
+                dailyValT.classList.remove('hidden');
+                dailyValA.classList.remove('hidden');
+                deliveryInputContainer.classList.remove('hidden');
+
+                pgMonthlyTarget.classList.remove('hidden');
+                pgMonthlyAchieve.classList.remove('hidden');
+                pgDailyLighting.classList.remove('hidden');
+                pgDailyAccessories.classList.remove('hidden');
+                pgDailyFan.classList.remove('hidden');
+
+                lblDelivery.classList.remove('hidden');
+
+            } else {
+                btnMonthly.className = "bg-teal-900 border border-teal-500 text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition";
+                monthContainer.classList.remove('hidden');
+                dateContainer.classList.add('hidden');
+
+                blockMonthly.classList.remove('hidden');
+                blockDaily.classList.add('hidden');
+
+                regValT.classList.remove('hidden');
+                regValA.classList.remove('hidden');
+                fanValT.classList.remove('hidden');
+                fanValA.classList.remove('hidden');
+
+                dailyValT.classList.add('hidden');
+                dailyValA.classList.add('hidden');
+                deliveryInputContainer.classList.add('hidden');
+
+                pgMonthlyTarget.classList.remove('hidden');
+                pgMonthlyAchieve.classList.remove('hidden');
+                pgDailyLighting.classList.add('hidden');
+                pgDailyAccessories.classList.add('hidden');
+                pgDailyFan.classList.add('hidden');
+
+                lblDelivery.classList.add('hidden');
+            }
+
+            renderAllTables();
+        }
+
+        function initFirebaseListeners() {
+            db.ref('field_officers').on('value', snapshot => {
+                officersData = snapshot.val() || {};
+                renderAllTables();
+            });
+        }
+
+        function renderAllTables() {
+            renderMonthlyTable();
+            renderDailyTable();
+            applyColumnVisibility();
+        }
+
+        /* 🟢 সাধারণ অ্যাচিভমেন্ট স্টাইল ফাংশন */
+        function getAchievementStyle(target, achievement) {
+            if (target <= 0) return '';
+            const pct = (achievement / target) * 100;
+            
+            if (pct >= 100) {
+                return 'cell-green-achieved'; 
+            } else if (pct >= 90) {
+                return 'cell-green-light';    
+            } else if (pct >= 80) {
+                return 'cell-yellow-alert';   
+            } else {
+                return 'cell-red-soft';       
+            }
+        }
+
+        /* 🛒 রিটেইল কলামের জন্য অ্যাচিভমেন্ট স্টাইল ফাংশন (৬০% অর্জন হলেই সবুজ দেখাবে) */
+        function getRetailAchievementStyle(target, achievement) {
+            if (target <= 0) return '';
+            const pct = (achievement / target) * 100;
+            
+            if (pct >= 60) {
+                return 'cell-green-achieved'; 
+            } else if (pct >= 50) {
+                return 'cell-green-light';    
+            } else if (pct >= 40) {
+                return 'cell-yellow-alert';   
+            } else {
+                return 'cell-red-soft';       
+            }
+        }
+
+        /* 📊 মার্ক গণনা করার লজিক ফাংশন (IF logic) */
+        function calculateMonthlyMarks(imsPct, memoPct, retailPct, pgPct) {
+            let achMark = 0;
+            if (imsPct >= 100) achMark = 55;
+            else if (imsPct >= 90) achMark = 45;
+            else if (imsPct >= 80) achMark = 35;
+            else if (imsPct >= 70) achMark = 25;
+            else achMark = 0;
+
+            let memoMark = 0;
+            if (memoPct >= 100) memoMark = 15;
+            else if (memoPct >= 90) memoMark = 12;
+            else if (memoPct >= 80) memoMark = 8;
+            else if (memoPct >= 70) memoMark = 5;
+            else memoMark = 0;
+
+            let retailMark = 0;
+            if (retailPct >= 60) retailMark = 15;
+            else if (retailPct >= 50) retailMark = 12;
+            else if (retailPct >= 40) retailMark = 8;
+            else if (retailPct >= 30) retailMark = 5;
+            else retailMark = 0;
+
+            let pgMark = 0;
+            if (pgPct >= 100) pgMark = 15;
+            else if (pgPct >= 90) pgMark = 12;
+            else if (pgPct >= 80) pgMark = 8;
+            else if (pgPct >= 70) pgMark = 5;
+            else pgMark = 0;
+
+            return achMark + memoMark + retailMark + pgMark;
+        }
+
+        function renderMonthlyTable() {
+            const tbody = document.getElementById('tbody-monthly');
+            tbody.innerHTML = '';
+
+            let idx = 1;
+            let totRegT = 0, totRegA = 0;
+            let totFanT = 0, totFanA = 0;
+            let totPgT = 0, totPgA = 0;
+            let totRetT = 0, totRetA = 0;
+            let totMemT = 0, totMemA = 0;
+            let officerCount = 0;
+
+            for (let key in officersData) {
+                officerCount++;
+                const off = officersData[key];
+                const mData = (off.months && off.months[selectedMonth]) ? off.months[selectedMonth] : {};
+
+                const regT = Number(mData.regValueTarget) || 0;
+                const regA = Number(mData.regValueAchieve) || 0;
+                const regPct = regT > 0 ? ((regA / regT) * 100).toFixed(1) : '0.0';
+                const regStyle = getAchievementStyle(regT, regA);
+
+                const fanT = Number(mData.fanValueTarget) || 0;
+                const fanA = Number(mData.fanValueAchieve) || 0;
+                const fanPct = fanT > 0 ? ((fanA / fanT) * 100).toFixed(1) : '0.0';
+                const fanStyle = getAchievementStyle(fanT, fanA);
+
+                const totalImsTarget = regT + fanT;
+                const totalImsAchieve = regA + fanA;
+                const totalImsPctVal = totalImsTarget > 0 ? ((totalImsAchieve / totalImsTarget) * 100) : 0;
+                const totalImsPct = totalImsPctVal.toFixed(1);
+                const totalImsStyle = getAchievementStyle(totalImsTarget, totalImsAchieve);
+
+                const pgT = Number(mData.pgTarget) || 0;
+                const pgA = Number(mData.pgAchieve) || 0;
+                const pgPctVal = pgT > 0 ? ((pgA / pgT) * 100) : 0;
+                const pgPct = pgPctVal.toFixed(1);
+                const pgStyle = getAchievementStyle(pgT, pgA);
+
+                const retT = Number(mData.retailTarget) || 0;
+                const retA = Number(mData.retailAchieve) || 0;
+                const retPctVal = retT > 0 ? ((retA / retT) * 100) : 0;
+                // 🛒 রিটেইল কলামের জন্য ৬০% অ্যাচিভমেন্ট স্টাইল
+                const retStyle = getRetailAchievementStyle(retT, retA);
+
+                const memT = Number(mData.memoTarget) || 0;
+                const memA = Number(mData.memoAchieve) || 0;
+                const memPctVal = memT > 0 ? ((memA / memT) * 100) : 0;
+                const memStyle = getAchievementStyle(memT, memA);
+
+                const calculatedMark = calculateMonthlyMarks(totalImsPctVal, memPctVal, retPctVal, pgPctVal);
+
+                totRegT += regT; totRegA += regA;
+                totFanT += fanT; totFanA += fanA;
+                totPgT += pgT; totPgA += pgA;
+                totRetT += retT; totRetA += retA;
+                totMemT += memT; totMemA += memA;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${idx}</td>
+                        <td class="font-bold text-slate-900 text-left col-grp-end whitespace-nowrap">${off.name}</td>
+                        
+                        <td class="col-grp-start mcol-value">${regT}</td>
+                        <td class="${regStyle} mcol-value">${regA}</td>
+                        <td class="${regStyle} col-grp-end mcol-value">${regPct}%</td>
+                        
+                        <td class="col-grp-start mcol-value">${fanT}</td>
+                        <td class="${fanStyle} mcol-value">${fanA}</td>
+                        <td class="${fanStyle} col-grp-end mcol-value">${fanPct}%</td>
+
+                        <td class="${totalImsStyle} col-grp-start col-grp-end mcol-value font-bold">${totalImsPct}%</td>
+                        
+                        <td class="col-grp-start mcol-pg">${pgT}</td>
+                        <td class="${pgStyle} mcol-pg">${pgA}</td>
+                        <td class="${pgStyle} col-grp-end mcol-pg">${pgPct}%</td>
+                        
+                        <td class="col-grp-start mcol-retail">${retT}</td>
+                        <td class="${retStyle} mcol-retail">${retA}</td>
+                        <td class="${retStyle} col-grp-end mcol-retail">${retPctVal.toFixed(1)}%</td>
+                        
+                        <td class="col-grp-start mcol-memo">${memT}</td>
+                        <td class="${memStyle} mcol-memo">${memA}</td>
+                        <td class="${memStyle} col-grp-end mcol-memo">${memPctVal.toFixed(1)}%</td>
+                        
+                        <td class="col-grp-start col-grp-end mcol-mark font-bold bg-amber-50 text-amber-900">${calculatedMark}</td>
+
+                        <td class="col-action space-x-1 whitespace-nowrap">
+                            <button onclick="editOfficer('${key}')" class="bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-2.5 py-1 rounded text-xs font-bold transition">এডিট</button>
+                            <button onclick="deleteOfficer('${key}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded text-xs font-bold transition">ডিলিট</button>
+                        </td>
+                    </tr>`;
+                idx++;
+            }
+
+            if (officerCount > 0) {
+                const totRegPct = totRegT > 0 ? ((totRegA / totRegT) * 100).toFixed(1) : '0.0';
+                const totFanPct = totFanT > 0 ? ((totFanA / totFanT) * 100).toFixed(1) : '0.0';
+
+                const grandImsT = totRegT + totFanT;
+                const grandImsA = totRegA + totFanA;
+                const grandImsPctVal = grandImsT > 0 ? ((grandImsA / grandImsT) * 100) : 0;
+                const grandImsPct = grandImsPctVal.toFixed(1);
+
+                const totPgPctVal = totPgT > 0 ? ((totPgA / totPgT) * 100) : 0;
+                const totPgPct = totPgPctVal.toFixed(1);
+
+                const totRetPctVal = totRetT > 0 ? ((totRetA / totRetT) * 100) : 0;
+                const totRetPct = totRetPctVal.toFixed(1);
+
+                const totMemPctVal = totMemT > 0 ? ((totMemA / totMemT) * 100) : 0;
+                const totMemPct = totMemPctVal.toFixed(1);
+
+                const grandMark = calculateMonthlyMarks(grandImsPctVal, totMemPctVal, totRetPctVal, totPgPctVal);
+
+                tbody.innerHTML += `
+                    <tr class="bg-slate-100 font-bold border-t-2 border-slate-500">
+                        <td colspan="2" class="text-right font-bold text-slate-900 col-grp-end">সর্বমোট:</td>
+                        
+                        <td class="col-grp-start mcol-value">${totRegT}</td>
+                        <td class="mcol-value">${totRegA}</td>
+                        <td class="text-teal-800 font-bold col-grp-end mcol-value">${totRegPct}%</td>
+                        
+                        <td class="col-grp-start mcol-value">${totFanT}</td>
+                        <td class="mcol-value">${totFanA}</td>
+                        <td class="text-teal-800 font-bold col-grp-end mcol-value">${totFanPct}%</td>
+
+                        <td class="text-teal-900 font-extrabold bg-teal-100 col-grp-start col-grp-end mcol-value">${grandImsPct}%</td>
+                        
+                        <td class="col-grp-start mcol-pg">${totPgT}</td>
+                        <td class="mcol-pg">${totPgA}</td>
+                        <td class="text-teal-800 font-bold col-grp-end mcol-pg">${totPgPct}%</td>
+                        
+                        <td class="col-grp-start mcol-retail">${totRetT}</td>
+                        <td class="mcol-retail">${totRetA}</td>
+                        <td class="text-teal-800 font-bold col-grp-end mcol-retail">${totRetPct}%</td>
+                        
+                        <td class="col-grp-start mcol-memo">${totMemT}</td>
+                        <td class="mcol-memo">${totMemA}</td>
+                        <td class="text-teal-800 font-bold col-grp-end mcol-memo">${totMemPct}%</td>
+                        
+                        <td class="text-amber-900 font-extrabold bg-amber-100 col-grp-start col-grp-end mcol-mark">${grandMark}</td>
+
+                        <td class="col-action"></td>
+                    </tr>`;
+            }
+        }
+
+        function renderDailyTable() {
+            const tbody = document.getElementById('tbody-daily');
+            tbody.innerHTML = '';
+
+            let idx = 1;
+            let totValT = 0, totValA = 0, totDelivVal = 0;
+            let totPgLighting = 0, totPgAccessories = 0, totPgFan = 0;
+            let totRetT = 0, totRetA = 0;
+            let totMemT = 0, totMemA = 0;
+            let officerCount = 0;
+
+            for (let key in officersData) {
+                officerCount++;
+                const off = officersData[key];
+                const dData = (off.daily && off.daily[selectedDate]) ? off.daily[selectedDate] : {};
+
+                const valT = Number(dData.dailyValueTarget) || 0;
+                const valA = Number(dData.dailyValueAchieve) || 0;
+                const valPctNum = valT > 0 ? ((valA / valT) * 100) : 0;
+                const valPct = valT > 0 ? valPctNum.toFixed(1) : '0.0';
+                
+                const delivVal = Number(dData.deliveryValue) || 0;
+
+                const pgLighting = Number(dData.pgLighting) || 0;
+                const pgAccessories = Number(dData.pgAccessories) || 0;
+                const pgFan = Number(dData.pgFan) || 0;
+
+                const retT = Number(dData.retailTarget) || 0;
+                const retA = Number(dData.retailAchieve) || 0;
+
+                const memT = Number(dData.memoTarget) || 0;
+                const memA = Number(dData.memoAchieve) || 0;
+
+                totValT += valT; totValA += valA; totDelivVal += delivVal;
+                totPgLighting += pgLighting; totPgAccessories += pgAccessories; totPgFan += pgFan;
+                totRetT += retT; totRetA += retA;
+                totMemT += memT; totMemA += memA;
+
+                const isValueRed = (valT > 0 && valPctNum < 80);
+                const isLightingRed = (pgLighting < 3);
+                const isAccessoriesRed = (pgAccessories < 3);
+                const isFanRed = (pgFan === 0);
+                const isMemoRed = (memA < 6);
+
+                const valStyle = isValueRed ? 'cell-red-alert' : getAchievementStyle(valT, valA);
+                // 🛒 রিটেইল কলামের জন্য ৬০% অ্যাচিভমেন্ট স্টাইল
+                const retStyle = getRetailAchievementStyle(retT, retA);
+                const memStyle = isMemoRed ? 'cell-red-alert' : getAchievementStyle(memT, memA);
+
+                const isLightingGreen = (pgLighting >= 3);
+                const isAccessoriesGreen = (pgAccessories >= 3);
+                const isFanGreen = (pgFan >= 1);
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${idx}</td>
+                        <td class="font-bold text-slate-900 text-left col-grp-end whitespace-nowrap">${off.name}</td>
+                        
+                        <td class="col-grp-start mcol-value">${valT}</td>
+                        <td class="${valStyle} mcol-value">${valA}</td>
+                        <td class="${valStyle} col-grp-end mcol-value">${valPct}%</td>
+                        
+                        <td class="font-bold text-slate-900 bg-amber-50/40 col-grp-start col-grp-end mcol-delivery">${delivVal}</td>
+                        
+                        <td class="${isLightingRed ? 'cell-red-alert' : (isLightingGreen ? 'cell-green-achieved' : '')} col-grp-start mcol-pg">${pgLighting}</td>
+                        <td class="${isAccessoriesRed ? 'cell-red-alert' : (isAccessoriesGreen ? 'cell-green-achieved' : '')} mcol-pg">${pgAccessories}</td>
+                        <td class="${isFanRed ? 'cell-red-alert' : (isFanGreen ? 'cell-green-achieved' : '')} col-grp-end mcol-pg">${pgFan}</td>
+                        
+                        <td class="col-grp-start mcol-retail">${retT}</td>
+                        <td class="${retStyle} mcol-retail">${retA}</td>
+                        <td class="${retStyle} col-grp-end mcol-retail">${retT > 0 ? ((retA/retT)*100).toFixed(1) : '0.0'}%</td>
+                        
+                        <td class="col-grp-start mcol-memo">${memT}</td>
+                        <td class="${memStyle} mcol-memo">${memA}</td>
+                        <td class="${memStyle} col-grp-end mcol-memo">${memT > 0 ? ((memA/memT)*100).toFixed(1) : '0.0'}%</td>
+                        
+                        <td class="col-action space-x-1 whitespace-nowrap">
+                            <button onclick="editOfficer('${key}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-1 rounded text-xs font-bold transition">এডিট</button>
+                            <button onclick="deleteOfficer('${key}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded text-xs font-bold transition">ডিলিট</button>
+                        </td>
+                    </tr>`;
+                idx++;
+            }
+
+            if (officerCount > 0) {
+                const totValPct = totValT > 0 ? ((totValA / totValT) * 100).toFixed(1) : '0.0';
+                const totRetPct = totRetT > 0 ? ((totRetA / totRetT) * 100).toFixed(1) : '0.0';
+                const totMemPct = totMemT > 0 ? ((totMemA / totMemT) * 100).toFixed(1) : '0.0';
+
+                tbody.innerHTML += `
+                    <tr class="bg-slate-100 font-bold border-t-2 border-slate-500">
+                        <td colspan="2" class="text-right font-bold text-slate-900 col-grp-end">সর্বমোট:</td>
+                        
+                        <td class="col-grp-start mcol-value">${totValT}</td>
+                        <td class="mcol-value">${totValA}</td>
+                        <td class="text-amber-800 font-bold col-grp-end mcol-value">${totValPct}%</td>
+                        
+                        <td class="text-slate-900 font-bold col-grp-start col-grp-end mcol-delivery">${totDelivVal}</td>
+                        
+                        <td class="text-slate-900 font-bold col-grp-start mcol-pg">${totPgLighting}</td>
+                        <td class="text-slate-900 font-bold mcol-pg">${totPgAccessories}</td>
+                        <td class="text-slate-900 font-bold col-grp-end mcol-pg">${totPgFan}</td>
+                        
+                        <td class="col-grp-start mcol-retail">${totRetT}</td>
+                        <td class="mcol-retail">${totRetA}</td>
+                        <td class="text-amber-800 font-bold col-grp-end mcol-retail">${totRetPct}%</td>
+                        
+                        <td class="col-grp-start mcol-memo">${totMemT}</td>
+                        <td class="mcol-memo">${totMemA}</td>
+                        <td class="text-amber-800 font-bold col-grp-end mcol-memo">${totMemPct}%</td>
+                        
+                        <td class="col-action"></td>
+                    </tr>`;
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('officer-form').reset();
+            document.getElementById('officer-id').value = '';
+            document.getElementById('form-title').innerText = "ফিল্ড অফিসার তথ্য যোগ / আপডেট করুন";
+            document.getElementById('submit-btn').innerText = "সংরক্ষণ করুন";
+        }
+
+        function saveOfficerData(e) {
+            e.preventDefault();
+            const id = document.getElementById('officer-id').value;
+            const name = document.getElementById('officer-name').value;
+            
+            const monthEntryData = {
+                regValueTarget: Number(document.getElementById('reg-value-target').value) || 0,
+                regValueAchieve: Number(document.getElementById('reg-value-achieve').value) || 0,
+                fanValueTarget: Number(document.getElementById('fan-value-target').value) || 0,
+                fanValueAchieve: Number(document.getElementById('fan-value-achieve').value) || 0,
+                pgTarget: Number(document.getElementById('pg-target').value) || 0,
+                pgAchieve: Number(document.getElementById('pg-achieve').value) || 0,
+                retailTarget: Number(document.getElementById('retail-target').value) || 0,
+                retailAchieve: Number(document.getElementById('retail-achieve').value) || 0,
+                memoTarget: Number(document.getElementById('memo-target').value) || 0,
+                memoAchieve: Number(document.getElementById('memo-achieve').value) || 0
+            };
+
+            const dailyEntryData = {
+                dailyValueTarget: Number(document.getElementById('daily-value-target').value) || 0,
+                dailyValueAchieve: Number(document.getElementById('daily-value-achieve').value) || 0,
+                deliveryValue: Number(document.getElementById('delivery-value').value) || 0,
+                pgLighting: Number(document.getElementById('pg-lighting').value) || 0,
+                pgAccessories: Number(document.getElementById('pg-accessories').value) || 0,
+                pgFan: Number(document.getElementById('pg-fan').value) || 0,
+                retailTarget: Number(document.getElementById('retail-target').value) || 0,
+                retailAchieve: Number(document.getElementById('retail-achieve').value) || 0,
+                memoTarget: Number(document.getElementById('memo-target').value) || 0,
+                memoAchieve: Number(document.getElementById('memo-achieve').value) || 0
+            };
+
+            if (currentMode === 'daily') {
+                if (id === '') {
+                    db.ref('field_officers').push().set({ 
+                        name: name, 
+                        daily: { [selectedDate]: dailyEntryData } 
+                    });
+                } else {
+                    db.ref(`field_officers/${id}`).update({ name: name });
+                    db.ref(`field_officers/${id}/daily/${selectedDate}`).set(dailyEntryData);
+                }
+            } else if (currentMode === 'both') {
+                if (id === '') {
+                    db.ref('field_officers').push().set({ 
+                        name: name, 
+                        months: { [selectedMonth]: monthEntryData },
+                        daily: { [selectedDate]: dailyEntryData } 
+                    });
+                } else {
+                    db.ref(`field_officers/${id}`).update({ name: name });
+                    db.ref(`field_officers/${id}/months/${selectedMonth}`).set(monthEntryData);
+                    db.ref(`field_officers/${id}/daily/${selectedDate}`).set(dailyEntryData);
+                }
+            } else {
+                if (id === '') {
+                    db.ref('field_officers').push().set({ name: name, months: { [selectedMonth]: monthEntryData } });
+                } else {
+                    db.ref(`field_officers/${id}`).update({ name: name });
+                    db.ref(`field_officers/${id}/months/${selectedMonth}`).set(monthEntryData);
+                }
+            }
+            resetForm();
+        }
+
+        function editOfficer(key) {
+            const row = officersData[key]; if (!row) return;
+            
+            const mData = (row.months && row.months[selectedMonth]) ? row.months[selectedMonth] : {};
+            const dData = (row.daily && row.daily[selectedDate]) ? row.daily[selectedDate] : {};
+
+            document.getElementById('officer-id').value = key;
+            document.getElementById('officer-name').value = row.name;
+
+            document.getElementById('reg-value-target').value = mData.regValueTarget || '';
+            document.getElementById('reg-value-achieve').value = mData.regValueAchieve || '';
+            document.getElementById('fan-value-target').value = mData.fanValueTarget || '';
+            document.getElementById('fan-value-achieve').value = mData.fanValueAchieve || '';
+
+            document.getElementById('daily-value-target').value = dData.dailyValueTarget || '';
+            document.getElementById('daily-value-achieve').value = dData.dailyValueAchieve || '';
+            document.getElementById('delivery-value').value = dData.deliveryValue || '';
+            
+            document.getElementById('pg-target').value = mData.pgTarget || '';
+            document.getElementById('pg-achieve').value = mData.pgAchieve || '';
+            document.getElementById('pg-lighting').value = dData.pgLighting || '';
+            document.getElementById('pg-accessories').value = dData.pgAccessories || '';
+            document.getElementById('pg-fan').value = dData.pgFan || '';
+
+            const activeData = (currentMode === 'daily') ? dData : mData;
+            document.getElementById('retail-target').value = activeData.retailTarget || '';
+            document.getElementById('retail-achieve').value = activeData.retailAchieve || '';
+            document.getElementById('memo-target').value = activeData.memoTarget || '';
+            document.getElementById('memo-achieve').value = activeData.memoAchieve || '';
+            
+            document.getElementById('form-title').innerText = "ফিল্ড অফিসার তথ্য সম্পাদনা করুন";
+            document.getElementById('submit-btn').innerText = "আপডেট করুন";
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function deleteOfficer(key) {
+            if (confirm("আপনি কি এই ফিল্ড অফিসারের তথ্য ডিলিট করতে চান?")) {
+                db.ref('field_officers/' + key).remove();
+            }
+        }
+
+        /* 📥 Excel (XLSX) ডাউনলোড ফাংশন */
+        function downloadExcelReport() {
+            const wb = XLSX.utils.book_new();
+            
+            if (currentMode === 'monthly' || currentMode === 'both') {
+                const tableMonthly = document.getElementById('tbl-monthly');
+                const wsMonthly = XLSX.utils.table_to_sheet(tableMonthly);
+                XLSX.utils.book_append_sheet(wb, wsMonthly, "Monthly Report");
+            }
+
+            if (currentMode === 'daily' || currentMode === 'both') {
+                const tableDaily = document.getElementById('tbl-daily');
+                const wsDaily = XLSX.utils.table_to_sheet(tableDaily);
+                XLSX.utils.book_append_sheet(wb, wsDaily, "Daily Report");
+            }
+
+            const activePeriod = currentMode === 'daily' ? selectedDate : selectedMonth;
+            const fileName = `Performance_Report_${currentMode}_${activePeriod}.xlsx`;
+
+            XLSX.writeFile(wb, fileName);
+        }
+
+        /* 📄 PDF ডাউনলোড ফাংশন */
+        function downloadPdfReport() {
+            document.fonts.ready.then(() => {
+                const zone = document.getElementById('table-only-container');
+                if (!zone) return;
+
+                const fullWidth = zone.scrollWidth;
+
+                html2canvas(zone, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    windowWidth: fullWidth + 100,
+                    onclone: (clonedDoc) => {
+                        const clonedZone = clonedDoc.getElementById('table-only-container');
+                        if (clonedZone) {
+                            clonedZone.style.margin = '0';
+                            clonedZone.style.padding = '16px';
+                            clonedZone.style.backgroundColor = '#ffffff';
+                            clonedZone.style.width = 'max-content';
+                        }
+
+                        const actionChk = document.getElementById('chk-col-action');
+                        if (!actionChk || !actionChk.checked) {
+                            const clonedActions = clonedDoc.querySelectorAll('.col-action');
+                            clonedActions.forEach(el => el.style.setProperty('display', 'none', 'important'));
+                        }
+
+                        const clonedSpans = clonedDoc.querySelectorAll('.hdr-text');
+                        clonedSpans.forEach(span => {
+                            span.style.color = '#ffffff';
+                            span.style.position = 'relative';
+                            span.style.zIndex = '999';
+                            span.style.display = 'inline-block';
+                        });
+                    }
+                }).then(canvas => {
+                    const imgData = canvas.toDataURL('image/png');
+                    const { jsPDF } = window.jspdf;
+
+                    const pdf = new jsPDF({
+                        orientation: 'landscape',
+                        unit: 'px',
+                        format: [canvas.width, canvas.height]
+                    });
+
+                    pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+
+                    const activePeriod = currentMode === 'daily' ? selectedDate : selectedMonth;
+                    pdf.save(`Performance_Report_${currentMode}_${activePeriod}.pdf`);
+                }).catch(err => {
+                    console.error(err);
+                    alert("PDF তৈরিতে সমস্যা হয়েছে।");
+                });
+            });
+        }
+
+        function takeTableScreenshot(zoneId, filename) {
+            document.fonts.ready.then(() => {
+                const zone = document.getElementById(zoneId);
+                if (!zone) return;
+
+                const now = new Date();
+                const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+                const timeStr = 'তারিখ ও সময়: ' + now.toLocaleDateString('bn-BD', options);
+
+                const timeTags = zone.querySelectorAll('.screenshot-time-tag');
+                timeTags.forEach(tag => {
+                    tag.innerText = timeStr;
+                    tag.classList.remove('hidden');
+                });
+
+                const fullWidth = zone.scrollWidth;
+
+                html2canvas(zone, { 
+                    scale: 2, 
+                    useCORS: true,
+                    logging: false,
+                    backgroundColor: '#ffffff',
+                    windowWidth: fullWidth + 100, 
+                    onclone: (clonedDoc) => {
+                        const clonedZone = clonedDoc.getElementById(zoneId);
+                        if (clonedZone) {
+                            clonedZone.style.margin = '0';
+                            clonedZone.style.padding = '16px';
+                            clonedZone.style.backgroundColor = '#ffffff';
+                            clonedZone.style.width = 'max-content';
+                            clonedZone.style.minWidth = '100%';
+                            clonedZone.style.maxWidth = 'none';
+                            clonedZone.style.overflow = 'visible';
+                        }
+
+                        const clonedTables = clonedDoc.querySelectorAll('.custom-report-table');
+                        clonedTables.forEach(tbl => {
+                            tbl.style.width = 'max-content';
+                            tbl.style.minWidth = '100%';
+                            tbl.style.maxWidth = 'none';
+                            tbl.style.overflow = 'visible';
+                        });
+
+                        const actionChk = document.getElementById('chk-col-action');
+                        if (!actionChk || !actionChk.checked) {
+                            const clonedActions = clonedDoc.querySelectorAll('.col-action');
+                            clonedActions.forEach(el => el.style.setProperty('display', 'none', 'important'));
+                        }
+
+                        const allElements = clonedDoc.querySelectorAll('*');
+                        allElements.forEach(el => {
+                            if (el.classList.contains('main-hdr-bg')) {
+                                el.style.backgroundColor = '#0f766e';
+                                el.style.color = '#ffffff';
+                            } else if (el.tagName === 'TH') {
+                                el.style.backgroundColor = '#0d9488';
+                                el.style.color = '#ffffff';
+                                el.style.verticalAlign = 'middle';
+                            }
+                        });
+
+                        const clonedSpans = clonedDoc.querySelectorAll('.hdr-text');
+                        clonedSpans.forEach(span => {
+                            span.style.color = '#ffffff';
+                            span.style.position = 'relative';
+                            span.style.zIndex = '999';
+                            span.style.display = 'inline-block';
+                        });
+                    }
+                }).then(canvas => {
+                    timeTags.forEach(tag => tag.classList.add('hidden'));
+
+                    const activePeriod = currentMode === 'daily' ? selectedDate : selectedMonth;
+                    const link = document.createElement('a');
+                    link.download = `${filename}_${currentMode}_${activePeriod}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                }).catch(err => {
+                    timeTags.forEach(tag => tag.classList.add('hidden'));
+                    console.error(err);
+                    alert("স্ক্রিনশট তৈরিতে সমস্যা হয়েছে।");
+                });
+            });
+        }
+    </script>
+
+</body>
+</html>
