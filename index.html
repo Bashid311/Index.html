@@ -1,0 +1,2426 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>National Sales Dashboard - Auto Save Firebase</title>
+    <!-- html2canvas Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- SheetJS (xlsx) Library for reading and writing Excel files -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --bg-teal: #065f46;
+            --bg-teal-dark: #047857;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --border-bold: #090d16;
+            --border-mesh: #cbd5e1;
+            --border-block-divider: #090d16;
+            --border-sub-bold: #64748b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 10px;
+            background-color: var(--bg-teal);
+            color: var(--text-main);
+        }
+
+        .dashboard-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        h2 {
+            color: #ffffff;
+            font-size: 26px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0;
+        }
+        .header-badges-container {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .last-update-banner {
+            background: rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            backdrop-filter: blur(5px);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .last-update-banner:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .summary-table-section {
+            background: #ffffff;
+            padding: 12px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
+            margin-bottom: 20px;
+            border: 3px solid var(--border-bold);
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .summary-table-section h3 {
+            margin-top: 0;
+            color: #065f46;
+            font-size: 18px;
+            margin-bottom: 12px;
+            border-bottom: 3px solid #090d16;
+            padding-bottom: 8px;
+        }
+        .summary-scroll-box {
+            width: 100%;
+            max-height: 500px;
+            overflow-y: auto;
+            overflow-x: auto;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+            background: #ffffff;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
+            border: 3px solid var(--border-bold);
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .report-header {
+            display: flex;
+            gap: 15px;
+            font-weight: 600;
+            font-size: 14px;
+            align-items: center;
+            flex-wrap: wrap;
+            color: #334155;
+            width: 100%;
+        }
+        .territory-buttons-container {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .top-nav-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            flex-wrap: wrap;
+            gap: 15px;
+            border-bottom: 2px solid #cbd5e1;
+            padding-bottom: 12px;
+        }
+
+        .time-badge-pro {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            color: #166534;
+            border: 1px solid #86efac;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            white-space: nowrap;
+        }
+        .time-badge-pro.not-updated {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        .btn-fan-analysis-3d-green {
+            position: relative;
+            background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 0.8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 6px 20px rgba(5, 150, 105, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.5), inset 0 -3px 5px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
+        }
+        .btn-fan-analysis-3d-green:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 10px 25px rgba(5, 150, 105, 0.65), inset 0 3px 6px rgba(255, 255, 255, 0.7), inset 0 -4px 6px rgba(0, 0, 0, 0.4);
+            filter: brightness(1.1);
+        }
+
+        /* স্পেশাল রিপোর্ট বাটন ডিজাইন */
+        .btn-special-report {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(139, 92, 246, 0.4);
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-special-report:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        
+        .btn-sort-high {
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(14, 165, 233, 0.4);
+            transition: all 0.2s;
+        }
+        .btn-sort-high:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+        .btn-sort-low {
+            background: linear-gradient(135deg, #f97316 0%, #c2410c 100%);
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(249, 115, 22, 0.4);
+            transition: all 0.2s;
+        }
+        .btn-sort-low:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+        .fan-badge-icon {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 3px 6px;
+            border-radius: 20px;
+            font-size: 14px;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        .territory-pill {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            border: none;
+            border-radius: 50px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(29, 78, 216, 0.4), inset 0 2px 3px rgba(255, 255, 255, 0.3), inset 0 -3px 4px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .territory-pill:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+        .territory-pill.active {
+            background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%) !important;
+            box-shadow: 0 4px 15px rgba(217, 119, 6, 0.5), inset 0 2px 3px rgba(255, 255, 255, 0.4), inset 0 -3px 4px rgba(0, 0, 0, 0.3) !important;
+        }
+        .territory-pill.updated::after {
+            content: '';
+            position: absolute;
+            top: 6px;
+            right: 10px;
+            width: 7px;
+            height: 7px;
+            background-color: #22c55e;
+            border-radius: 50%;
+            box-shadow: 0 0 6px #22c55e;
+            animation: pulse-dot 1.5s infinite;
+        }
+        @keyframes pulse-dot {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        .btn-territory {
+            background: transparent;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-weight: 800;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        .territory-action-container {
+            display: none;
+            gap: 3px;
+            padding-right: 8px;
+        }
+        .territory-pill.show-actions .territory-action-container {
+            display: inline-flex;
+        }
+        .territory-action-btn {
+            background: rgba(255, 255, 255, 0.3);
+            border: none;
+            color: white;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        .territory-action-btn:hover {
+            background: rgba(255, 255, 255, 0.6);
+        }
+
+        .report-header input[type="date"] {
+            padding: 7px 10px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13px;
+            outline: none;
+            color: #334155;
+        }
+        .search-box {
+            padding: 8px 12px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13px;
+            width: 200px;
+            outline: none;
+            transition: all 0.3s;
+            background: #f8fafc;
+        }
+        .search-box:focus {
+            border-color: #065f46;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(6, 95, 70, 0.15);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .btn {
+            padding: 9px 14px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 13px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.05);
+        }
+        .btn-save { background-color: #d97706; color: white; }
+        .btn-new-territory { background-color: #0891b2; color: white; }
+        .btn-all-division { background-color: #dc2626; color: white; }
+        .btn-admin-panel { background-color: #7c3aed; color: white; }
+        .btn-logout { background-color: #e11d48; color: white; }
+
+        .menu-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+        .btn-menu-main {
+            background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+            color: white;
+            padding: 9px 18px;
+            font-size: 13px;
+            font-weight: 800;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+        }
+        .menu-dropdown-content {
+            display: none;
+            position: absolute;
+            right: 0;
+            background-color: #ffffff;
+            min-width: 200px;
+            box-shadow: 0 12px 25px rgba(0,0,0,0.25);
+            border-radius: 10px;
+            z-index: 100;
+            border: 2px solid var(--border-bold);
+            overflow: hidden;
+            padding: 6px 0;
+        }
+        .menu-dropdown-content button, 
+        .menu-dropdown-content .excel-upload-menu-label {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #1e293b;
+            padding: 9px 15px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s;
+            box-sizing: border-box;
+            text-decoration: none;
+        }
+        .menu-dropdown-content button:hover, 
+        .menu-dropdown-content .excel-upload-menu-label:hover {
+            background-color: #f1f5f9;
+            color: #065f46;
+            padding-left: 18px;
+        }
+        .excel-upload-menu-label input {
+            display: none;
+        }
+        .menu-dropdown.show .menu-dropdown-content {
+            display: block;
+        }
+        
+        #autoSaveStatus {
+            font-size: 13px;
+            color: #059669;
+            font-weight: 700;
+            margin-left: 5px;
+        }
+
+        .table-container {
+            width: 100%;
+            max-height: 650px;
+            overflow-y: auto;
+            overflow-x: auto;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
+            padding: 12px;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+            border: 3px solid var(--border-bold);
+        }
+        
+        .table-container::-webkit-scrollbar,
+        .summary-scroll-box::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .table-container::-webkit-scrollbar-track,
+        .summary-scroll-box::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .table-container::-webkit-scrollbar-thumb,
+        .summary-scroll-box::-webkit-scrollbar-thumb {
+            background: #065f46;
+            border-radius: 4px;
+        }
+
+        .table-container h3 {
+            margin-top: 0;
+            color: #065f46;
+            font-size: 18px;
+            margin-bottom: 12px;
+            border-bottom: 3px solid var(--border-bold);
+            padding-bottom: 8px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 13px;
+            border: 3px solid var(--border-bold);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        th, td {
+            border-bottom: 1px solid var(--border-mesh); 
+            border-right: 1px solid var(--border-mesh);  
+            padding: 8px 10px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        th:first-child, td:first-child {
+            border-left: 1px solid var(--border-mesh);
+        }
+        th {
+            background-color: #065f46;
+            color: white;
+            font-weight: 700;
+            font-size: 13px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-bottom: 3px solid var(--border-bold);
+        }
+        
+        .group-header {
+            background-color: #047857;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 800;
+            border-bottom: 3px solid var(--border-bold) !important;
+            border-right: 3px solid var(--border-bold) !important;
+            border-left: 3px solid var(--border-bold) !important;
+            text-align: center;
+        }
+        .sub-header {
+            background-color: #065f46;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            border-bottom: 3px solid var(--border-bold);
+            border-right: 1px solid var(--border-mesh);
+        }
+
+        #summaryTable th:nth-child(6), #summaryTable td:nth-child(6),       
+        #summaryTable th:nth-child(11), #summaryTable td:nth-child(11),     
+        #summaryTable th:nth-child(16), #summaryTable td:nth-child(16),     
+        #summaryTable th:nth-child(21), #summaryTable td:nth-child(21),     
+        #summaryTable th:nth-child(24), #summaryTable td:nth-child(24),     
+        #summaryTable th:nth-child(27), #summaryTable td:nth-child(27),     
+        #summaryTable th:nth-child(30), #summaryTable td:nth-child(30),     
+        #summaryTable th:nth-child(33), #summaryTable td:nth-child(33),     
+        
+        #divSummaryTable th:nth-child(5), #divSummaryTable td:nth-child(5),
+        #divSummaryTable th:nth-child(10), #divSummaryTable td:nth-child(10),
+        #divSummaryTable th:nth-child(15), #divSummaryTable td:nth-child(15),
+        #divSummaryTable th:nth-child(20), #divSummaryTable td:nth-child(20),
+        #divSummaryTable th:nth-child(23), #divSummaryTable td:nth-child(23),
+        #divSummaryTable th:nth-child(26), #divSummaryTable td:nth-child(26),
+        #divSummaryTable th:nth-child(29), #divSummaryTable td:nth-child(29),
+        #divSummaryTable th:nth-child(32), #divSummaryTable td:nth-child(32),
+
+        #reportTable1 th:nth-child(8), #reportTable1 td:nth-child(8),
+        #reportTable1 th:nth-child(13), #reportTable1 td:nth-child(13),
+        #reportTable1 th:nth-child(18), #reportTable1 td:nth-child(18),
+        #reportTable1 th:nth-child(23), #reportTable1 td:nth-child(23),
+        #reportTable1 th:nth-child(26), #reportTable1 td:nth-child(26),
+        #reportTable1 th:nth-child(29), #reportTable1 td:nth-child(29),
+        #reportTable1 th:nth-child(32), #reportTable1 td:nth-child(32),
+        #reportTable1 th:nth-child(35), #reportTable1 td:nth-child(35),
+
+        #reportTable2 th:nth-child(8), #reportTable2 td:nth-child(8),
+        #reportTable2 th:nth-child(13), #reportTable2 td:nth-child(13),
+        #reportTable2 th:nth-child(18), #reportTable2 td:nth-child(18),
+        #reportTable2 th:nth-child(23), #reportTable2 td:nth-child(23),
+        #reportTable2 th:nth-child(26), #reportTable2 td:nth-child(26),
+        #reportTable2 th:nth-child(29), #reportTable2 td:nth-child(29),
+        #reportTable2 th:nth-child(32), #reportTable2 td:nth-child(32),
+        #reportTable2 th:nth-child(35), #reportTable2 td:nth-child(35)
+        {
+            border-right: 3px solid var(--border-block-divider) !important;
+        }
+
+        tr:nth-child(even) { background-color: #f8fafc; }
+        tr:hover { background-color: #f1f5f9; }
+
+        tfoot tr {
+            background-color: #d1fae5 !important;
+            font-weight: 800;
+            font-size: 13px;
+            color: #065f46;
+        }
+        tfoot td {
+            border-top: 3px solid var(--border-bold) !important;
+            border-bottom: 3px solid var(--border-bold) !important;
+            border-right: 1px solid var(--border-mesh) !important;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid transparent;
+            background: transparent;
+            text-align: center;
+            font-size: 13px;
+            padding: 5px 3px;
+            font-weight: 600;
+            color: #334155;
+            transition: all 0.2s;
+        }
+        input:focus {
+            border: 2px solid #065f46;
+            background-color: #ffffff;
+            outline: none;
+            border-radius: 6px;
+            box-shadow: 0 0 0 3px rgba(6, 95, 70, 0.15);
+        }
+        .num-input { width: 90px; }
+        .text-input { width: 120px; }
+        .short-input { width: 55px; }
+
+        .btn-row-delete {
+            background-color: #ef4444;
+            color: white;
+            border: none;
+            padding: 5px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .btn-row-delete:hover { background-color: #dc2626; }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #ffffff;
+            width: 95%; max-width: 1100px; max-height: 90vh;
+            border-radius: 14px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+            display: flex; flex-direction: column; overflow: hidden;
+            border: 3px solid var(--border-bold);
+        }
+        .modal-header {
+            background: linear-gradient(135deg, #065f46 0%, #047857 100%);
+            color: white; padding: 15px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 3px solid #10b981;
+        }
+        .modal-header h3 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+        .modal-close-btn {
+            background: rgba(255, 255, 255, 0.2); border: none; color: white;
+            font-size: 16px; width: 30px; height: 30px; border-radius: 50%;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .modal-body { padding: 15px; overflow-y: auto; flex-grow: 1; }
+        .modal-footer { padding: 12px 20px; background: #f1f5f9; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #e2e8f0; }
+
+        @media print {
+            .controls, .summary-table-section, .btn-row-delete, .modal-footer { display: none !important; }
+            body { margin: 0; background: white; padding: 0; }
+            .table-container { box-shadow: none; padding: 0; border: none; max-height: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- সিকিউরড লগইন মডাল -->
+    <div class="modal-overlay" id="appAuthModal" style="display: flex; z-index: 9999; background: rgba(6, 95, 70, 0.95);">
+        <div class="modal-content" style="max-width: 420px; border-radius: 16px;">
+            <div class="modal-header">
+                <h3>🔐 National Sales Portal Login</h3>
+            </div>
+            <div class="modal-body" style="text-align: center; padding: 20px;">
+                <p style="font-size: 13px; color: #334155; margin-bottom: 10px; font-weight: 600;">আপনার টেরিটরি, অথবা ভূমিকা (Admin, NSM, DSM) লিখুন:</p>
+                <input type="text" id="authTerritoryInput" placeholder="Territory, Admin, NSM or DSM" style="width: 100%; padding: 10px; border: 2px solid #cbd5e1; border-radius: 8px; font-size: 14px; text-align: center; outline: none; margin-bottom: 15px;" autofocus>
+                
+                <button class="btn" style="background-color: #059669; color: white; width: 100%; justify-content: center; padding: 10px; font-size: 14px;" onclick="verifyAndEnterApp()">প্রবেশ করুন 🚀</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-header">
+        <h2 id="mainDashboardTitle">📊 National FO Performance Dashboard</h2>
+        <div class="header-badges-container">
+            <div id="lastUpdateBanner" class="last-update-banner">🕒 Last Updated: Loading...</div>
+            <div id="liveUsersBanner" class="last-update-banner" style="background: rgba(16, 185, 129, 0.25); border: 1px solid #10b981;" onclick="openOnlineUsersModal()" title="Click to view online users">
+                🟢 Live Users Online: <span id="onlineUsersCount" style="font-weight: 900;">0</span> (Click to View)
+            </div>
+        </div>
+    </div>
+
+    <!-- ডিভিশন ট্যাব বা সিলেকশন সেকশন -->
+    <div class="controls" style="background: #047857; border: 3px solid #ffffff; padding: 10px 15px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <span style="color: white; font-weight: 800;">Divisions:</span>
+                <div id="divisionButtonsContainer" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
+            </div>
+            <div>
+                <button class="btn" id="btnAddDivision" style="background: #f59e0b; color: white; display: none;" onclick="addNewDivision()">➕ Add Division</button>
+                <button class="btn btn-all-division" onclick="loadNationalOverviewData()">🌐 National Overview</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ১. ডিভিশন ওয়াইজ সামারি টেবিল -->
+    <div class="summary-table-section" id="divSummaryCaptureArea">
+        <h3>📋 Division-wise Performance Summary Table</h3>
+        <div class="summary-scroll-box">
+            <table id="divSummaryTable">
+                <thead>
+                    <tr>
+                        <th rowspan="2">SL</th>
+                        <th rowspan="2">Division Name</th>
+                        <th colspan="3" class="group-header">Order Summary</th>
+                        <th colspan="5" class="group-header">IMS Performance</th>
+                        <th colspan="5" class="group-header">Memo Performance</th>
+                        <th colspan="5" class="group-header">PG Performance</th>
+                        <th colspan="3" class="group-header">Business Retail Performance</th>
+                        <th colspan="3" class="group-header">New Outlet & Q-Ach</th>
+                        <th colspan="3" class="group-header">Collection</th>
+                        <th colspan="3" class="group-header">Fan Booking</th>
+                    </tr>
+                    <tr>
+                        <th class="sub-header">Order Target</th><th class="sub-header">Order Acv</th><th class="sub-header">Cu-Acv</th>
+                        <th class="sub-header">Today IMS Target</th><th class="sub-header">Today IMS Acv</th><th class="sub-header">Month IMS Target</th><th class="sub-header">Cu-Acv Value</th><th class="sub-header">%</th>
+                        <th class="sub-header">Today Tgt</th><th class="sub-header">Achieve</th><th class="sub-header">Month Tgt</th><th class="sub-header">Month Ach</th><th class="sub-header">%</th>
+                        <th class="sub-header">Today Tgt</th><th class="sub-header">Achieve</th><th class="sub-header">Month Tgt</th><th class="sub-header">Month Ach</th><th class="sub-header">%</th>
+                        <th class="sub-header">Total Tg-Retail</th><th class="sub-header">Total Acv Retail</th><th class="sub-header">%</th>
+                        <th class="sub-header">New Outl Tgt</th><th class="sub-header">Achieve</th><th class="sub-header">Q-Ach</th>
+                        <th class="sub-header">Collection TG</th><th class="sub-header">Acv Value</th><th class="sub-header">Cu- Value</th>
+                        <th class="sub-header">Fan Booking TG</th><th class="sub-header">Fan Booking Ach</th><th class="sub-header">Fan Collection</th>
+                    </tr>
+                </thead>
+                <tbody id="divSummaryTableBody"></tbody>
+                <tfoot id="divSummaryTableFoot"></tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- ২. টেরিটোরি ওয়াইজ সামারি টেবিল -->
+    <div class="summary-table-section" id="summaryCaptureArea">
+        <h3 id="summaryTableTitle">📋 Territory-wise Performance Summary Table</h3>
+        <div class="summary-scroll-box" id="summaryScrollBox">
+            <table id="summaryTable">
+                <thead>
+                    <tr>
+                        <th rowspan="2">SL</th>
+                        <th rowspan="2">Last Updated Time</th>
+                        <th rowspan="2">Territory Name</th>
+                        <th colspan="3" class="group-header">Order Summary</th>
+                        <th colspan="5" class="group-header">IMS Performance</th>
+                        <th colspan="5" class="group-header">Memo Performance</th>
+                        <th colspan="5" class="group-header">PG Performance</th>
+                        <th colspan="3" class="group-header">Business Retail Performance</th>
+                        <th colspan="3" class="group-header">New Outlet & Q-Ach</th>
+                        <th colspan="3" class="group-header">Collection</th>
+                        <th colspan="3" class="group-header">Fan Booking</th>
+                        <th rowspan="2">Remarks</th>
+                        <th rowspan="2">Management Comments</th>
+                    </tr>
+                    <tr>
+                        <th class="sub-header">Order Target</th><th class="sub-header">Order Acv</th><th class="sub-header">Cu-Acv</th>
+                        <th class="sub-header">Today IMS Target</th><th class="sub-header">Today IMS Acv</th><th class="sub-header">Month IMS Target</th><th class="sub-header">Cu-Acv Value</th><th class="sub-header">%</th>
+                        <th class="sub-header">Today Tgt</th><th class="sub-header">Achieve</th><th class="sub-header">Month Tgt</th><th class="sub-header">Month Ach</th><th class="sub-header">%</th>
+                        <th class="sub-header">Today Tgt</th><th class="sub-header">Achieve</th><th class="sub-header">Month Tgt</th><th class="sub-header">Month Ach</th><th class="sub-header">%</th>
+                        <th class="sub-header">Total Tg-Retail</th><th class="sub-header">Total Acv Retail</th><th class="sub-header">%</th>
+                        <th class="sub-header">New Outl Tgt</th><th class="sub-header">Achieve</th><th class="sub-header">Q-Ach</th>
+                        <th class="sub-header">Collection TG</th><th class="sub-header">Acv Value</th><th class="sub-header">Cu- Value</th>
+                        <th class="sub-header">Fan Booking TG</th><th class="sub-header">Fan Booking Ach</th><th class="sub-header">Fan Collection</th>
+                    </tr>
+                </thead>
+                <tbody id="summaryTableBody"></tbody>
+                <tfoot id="summaryTableFoot"></tfoot>
+            </table>
+        </div>
+    </div>
+    
+    <div class="controls">
+        <div class="report-header">
+            <div class="top-nav-row">
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <span>Territory:</span>
+                    <div id="territoryButtonsContainer" class="territory-buttons-container"></div>
+                </div>
+                
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <button class="btn-fan-analysis-3d-green" onclick="openFanBookingAnalysisModal()">
+                        <span class="fan-badge-icon">🌀</span> Fan Booking Analysis
+                    </button>
+                    <!-- স্পেশাল রিপোর্ট বাটনসমূহ -->
+                    <button class="btn-special-report" onclick="openSpecialReportModal('Lifting')">📦 লিফটিং রিপোর্ট</button>
+                    <button class="btn-special-report" onclick="openSpecialReportModal('Collection')">💰 কালেকশন রিপোর্ট</button>
+                    <button class="btn-special-report" onclick="openSpecialReportModal('Due')">📑 পূর্বের বকেয়া রিপোর্ট</button>
+
+                    <button class="btn-sort-high" onclick="openImsRankingModal('desc')">📈 Highest to Lowest IMS</button>
+                    <button class="btn-sort-low" onclick="openImsRankingModal('asc')">📉 Lowest to Highest IMS</button>
+                </div>
+
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <button class="btn btn-new-territory" id="btnAddTerritory" onclick="addNewTerritory()" style="display:none;">➕ Add Territory</button>
+                    <button class="btn btn-admin-panel" id="btnOpenAdmin" onclick="openAdminPanelModal()" style="display:none;">⚙️ Control Panel</button>
+                    <button class="btn btn-logout" onclick="logoutUser()">🚪 Logout</button>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 8px; width: 100%;">
+                <input type="text" id="searchInput" class="search-box" placeholder="🔍 Search FO or Point..." onkeyup="filterTableData()">
+                <label>Date: <input type="date" id="reportDate" onchange="triggerAutoSave()"></label>
+                <span id="autoSaveStatus"></span>
+            </div>
+        </div>
+        
+        <div class="btn-group" style="width: 100%; justify-content: flex-end; margin-top: 8px;">
+            <div class="menu-dropdown" id="menuDropdownContainer">
+                <button class="btn btn-menu-main" onclick="toggleMenuDropdown(event)">📂 MENU ▾</button>
+                <div class="menu-dropdown-content">
+                    <button onclick="toggleTerritoryActions()" id="menuManageBtn" style="display:none;">⚙️ Manage (Edit/Del)</button>
+                    <label class="excel-upload-menu-label" id="menuUploadLabel" style="display:none;">
+                        📁 Upload XL
+                        <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" onchange="handleExcelUpload(event)">
+                    </label>
+                    <button id="menuAddRow" onclick="addRow()" style="display:none;">➕ Add Row</button>
+                    <button onclick="exportTableToExcel()">📥 Export XL</button>
+                    <button onclick="captureSummaryTableImage()">📸 Summary image</button>
+                    <button onclick="captureFullTableImage(1)">📸 Today perf image</button>
+                    <button onclick="captureFullTableImage(2)">📸 Forecast image</button>
+                    <button onclick="window.print()">🖨️ Print</button>
+                </div>
+            </div>
+
+            <button class="btn btn-save" id="btnSaveData" onclick="saveDataToFirebase(true)">💾 Save</button>
+        </div>
+    </div>
+
+    <!-- Special Reports Modal -->
+    <div class="modal-overlay" id="specialReportModal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);">
+                <h3 id="specialReportTitle">📊 Special Report</h3>
+                <button class="modal-close-btn" onclick="closeSpecialReportModal()">✕</button>
+            </div>
+            <div class="modal-body" style="max-height: 400px; overflow-y: auto;">
+                <table id="specialReportTable" style="width: 100%;">
+                    <thead>
+                        <tr style="background-color: #8b5cf6; color: white;">
+                            <th>SL</th><th>Division</th><th>Territory</th><th>FO Name</th><th>Point Name</th><th id="specialMetricHeader">Value</th>
+                        </tr>
+                    </thead>
+                    <tbody id="specialReportTableBody"></tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" style="background-color: #475569; color: white;" onclick="closeSpecialReportModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Control Panel Modal -->
+    <div class="modal-overlay" id="adminPanelModal">
+        <div class="modal-content" style="max-width: 650px;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);">
+                <h3>⚙️ Control & User Management Panel</h3>
+                <button class="modal-close-btn" onclick="closeAdminPanelModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <h4 style="color: #7c3aed; margin-top: 0;">Connected Online Users & Sessions</h4>
+                <div style="overflow-x: auto; max-height: 250px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 20px;">
+                    <table style="width: 100%;">
+                        <thead>
+                            <tr style="background-color: #7c3aed; color: white;">
+                                <th>SL</th>
+                                <th>User / Name ID</th>
+                                <th>Device Info</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminOnlineUsersTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div id="territoryAdminControlsDiv" style="display:none;">
+                    <h4 style="color: #7c3aed;">Territory & Division Management (Edit / Delete / Add)</h4>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button class="btn btn-new-territory" onclick="addNewTerritory()">➕ Create Territory</button>
+                        <button class="btn" style="background-color: #f59e0b; color: white;" onclick="addNewDivision()">➕ Create Division</button>
+                        <button class="btn" style="background-color: #0284c7; color: white;" onclick="openManageStructureModal()">🛠️ Edit/Rename Division & Territories</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" style="background-color: #475569; color: white;" onclick="closeAdminPanelModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Structure Management Modal -->
+    <div class="modal-overlay" id="manageStructureModal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);">
+                <h3>🛠️ Edit, Rename & Delete Divisions & Territories</h3>
+                <button class="modal-close-btn" onclick="closeManageStructureModal()">✕</button>
+            </div>
+            <div class="modal-body" id="manageStructureBody" style="max-height: 400px; overflow-y: auto;"></div>
+            <div class="modal-footer">
+                <button class="btn" style="background-color: #475569; color: white;" onclick="closeManageStructureModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- IMS Ranking Modal -->
+    <div class="modal-overlay" id="imsRankingModal">
+        <div class="modal-content" style="max-height: 90vh;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);">
+                <h3 id="imsRankingModalTitle"><span class="fan-badge-icon">📊</span> Division/National FO IMS Performance Ranking</h3>
+                <button class="modal-close-btn" onclick="closeImsRankingModal()">✕</button>
+            </div>
+            <div class="modal-body" id="imsRankingModalBody" style="overflow-y: auto;">
+                <div style="overflow-x: auto;" id="imsRankingScrollBox">
+                    <table id="imsRankingTable">
+                        <thead>
+                            <tr style="background-color: #0284c7; color: white;">
+                                <th>Rank</th><th>Division</th><th>Territory</th><th>FO Name</th><th>Point Name</th>
+                                <th>Month IMS Target</th><th>Cu-Acv Value</th><th>Achievement (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="imsRankingTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" style="background-color: #0d9488; color: white;" onclick="captureImsRankingModalImage()">📸 Capture Image</button>
+                <button class="btn" style="background-color: #475569; color: white;" onclick="closeImsRankingModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fan Booking Modal -->
+    <div class="modal-overlay" id="fanAnalysisModal">
+        <div class="modal-content" style="max-height: 90vh;">
+            <div class="modal-header">
+                <h3><span class="fan-badge-icon">🌀</span> Fan Booking Performance Analysis</h3>
+                <button class="modal-close-btn" onclick="closeFanBookingAnalysisModal()">✕</button>
+            </div>
+            <div class="modal-body" id="fanModalBody" style="overflow-y: auto;">
+                <div style="overflow-x: auto;" id="fanScrollBox">
+                    <table id="fanAnalysisTable">
+                        <thead>
+                            <tr style="background-color: #065f46; color: white;">
+                                <th>SL</th><th>Division</th><th>Territory</th><th>FO Name</th><th>Point Name</th>
+                                <th>Fan Booking Target</th><th>Fan Booking Achieve</th><th>Fan Collection</th>
+                                <th>Achievement (%)</th><th>Status / Variance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fanAnalysisTableBody"></tbody>
+                        <tfoot id="fanAnalysisTableFoot"></tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" style="background-color: #0d9488; color: white;" onclick="captureFanModalImage()">📸 Capture Image</button>
+                <button class="btn" style="background-color: #475569; color: white;" onclick="closeFanBookingAnalysisModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Online Users List Modal -->
+    <div class="modal-overlay" id="onlineUsersModal">
+        <div class="modal-content" style="max-width: 550px;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);">
+                <h3>🟢 Connected Online Users (Live)</h3>
+                <button class="modal-close-btn" onclick="closeOnlineUsersModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%;">
+                        <thead>
+                            <tr style="background-color: #0284c7; color: white;">
+                                <th>SL</th><th>User / Name ID</th><th>Device Info</th><th>Connected Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="onlineUsersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" style="background-color: #475569; color: white;" onclick="closeOnlineUsersModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- টেবিল ১: TODAY PERFORMANCE -->
+    <div class="table-container" id="captureArea1">
+        <h3>📌 TODAY PERFORMANCE</h3>
+        <table id="reportTable1">
+            <thead>
+                <tr>
+                    <th rowspan="2">SL</th><th rowspan="2">Last Updated Time</th><th rowspan="2">Territory</th><th rowspan="2">FO Name</th><th rowspan="2">Point Name</th>
+                    <th colspan="3" class="group-header">Order Summary</th>
+                    <th colspan="5" class="group-header">IMS Performance</th>
+                    <th colspan="5" class="group-header">Memo Performance</th>
+                    <th colspan="5" class="group-header">PG Performance</th>
+                    <th colspan="3" class="group-header">Business Retail Performance</th>
+                    <th colspan="3" class="group-header">New Outlet & Q-Ach</th>
+                    <th colspan="3" class="group-header">Collection</th>
+                    <th colspan="3" class="group-header">Fan Booking</th>
+                    <th rowspan="2">Remarks</th>
+                    <th rowspan="2">Management Comments</th>
+                    <th rowspan="2">Action</th>
+                </tr>
+                <tr>
+                    <th class="sub-header">Order Target</th><th class="sub-header">Order Acv</th><th class="sub-header">Cu-Acv</th>
+                    <th class="sub-header">Today IMS Target</th><th class="sub-header">Today IMS Acv</th><th class="sub-header">Month IMS Target</th><th class="sub-header">Cu-Acv Value</th><th class="sub-header">%</th>
+                    <th class="sub-header">Today Tgt</th><th class="sub-header">Achieve</th><th class="sub-header">Month Tgt</th><th class="sub-header">Month Ach</th><th class="sub-header">%</th>
+                    <th class="sub-header">Today Tgt</th><th class="sub-header">Achieve</th><th class="sub-header">Month Tgt</th><th class="sub-header">Month Ach</th><th class="sub-header">%</th>
+                    <th class="sub-header">Total Tg-Retail</th><th class="sub-header">Total Acv Retail</th><th class="sub-header">%</th>
+                    <th class="sub-header">New Outl Tgt</th><th class="sub-header">Achieve</th><th class="sub-header">Q-Ach</th>
+                    <th class="sub-header">Collection TG</th><th class="sub-header">Acv Value</th><th class="sub-header">Cu- Value</th>
+                    <th class="sub-header">Fan Booking TG</th><th class="sub-header">Fan Booking Ach</th><th class="sub-header">Fan Collection</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody1"></tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="5" style="text-align: right; font-weight: bold;">Total:</td>
+                    <td id="tot1-order-tgt">0</td><td id="tot1-order-acv">0</td><td id="tot1-cu-acv">0</td>
+                    <td id="tot1-today-ims-tgt">0</td><td id="tot1-today-ims-acv">0</td><td id="tot1-month-ims-tgt">0</td><td id="tot1-cu-acv-val">0</td><td id="tot1-percent1">-%</td>
+                    <td id="tot1-memo-today-tgt">0</td><td id="tot1-memo-ach">0</td><td id="tot1-memo-month-tgt">0</td><td id="tot1-memo-month-ach">0</td><td id="tot1-memo-percent">-%</td>
+                    <td id="tot1-pg-today-tgt">0</td><td id="tot1-pg-ach">0</td><td id="tot1-pg-month-tgt">0</td><td id="tot1-pg-month-ach">0</td><td id="tot1-pg-percent">-%</td>
+                    <td id="tot1-bus-retl-tgt">0</td><td id="tot1-t-ach">0</td><td id="tot1-percent2">-%</td>
+                    <td id="tot1-new-outl-tgt">0</td><td id="tot1-achieve">0</td><td id="tot1-q-ach">0</td>
+                    <td id="tot1-coll-tg">0</td><td id="tot1-acv-val">0</td><td id="tot1-cu-val">0</td>
+                    <td id="tot1-fan-tg">0</td><td id="tot1-fan-ach">0</td><td id="tot1-fan-coll">0</td>
+                    <td></td><td></td><td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <!-- টেবিল ২: TOMORROW FORECAST TABLE -->
+    <div class="table-container" id="captureArea2">
+        <h3>🔮 TOMORROW FORECAST TABLE</h3>
+        <table id="reportTable2">
+            <thead>
+                <tr>
+                    <th rowspan="2">SL</th><th rowspan="2">Last Updated Time</th><th rowspan="2">Territory</th><th rowspan="2">FO Name</th><th rowspan="2">Point Name</th>
+                    <th colspan="3" class="group-header">Order Summary</th>
+                    <th colspan="5" class="group-header">IMS Performance</th>
+                    <th colspan="5" class="group-header">Memo Performance</th>
+                    <th colspan="5" class="group-header">PG Performance</th>
+                    <th colspan="3" class="group-header">Business Retail Performance</th>
+                    <th colspan="3" class="group-header">New Outlet & Q-Ach</th>
+                    <th colspan="3" class="group-header">Collection</th>
+                    <th colspan="3" class="group-header">Fan Booking</th>
+                    <th rowspan="2">Remarks</th>
+                    <th rowspan="2">Management Comments</th>
+                    <th rowspan="2">Action</th>
+                </tr>
+                <tr>
+                    <th class="sub-header">Order Target</th><th class="sub-header">Order Acv</th><th class="sub-header">Cu-Acv</th>
+                    <th class="sub-header">Today IMS Target</th><th class="sub-header">Today IMS Acv</th><th class="sub-header">Month IMS Target</th><th class="sub-header">Cu-Acv Value</th><th class="sub-header">%</th>
+                    <th class="sub-header">Today Tgt</th><th class="sub-header">Achieve</th><th class="sub-header">Month Tgt</th><th class="sub-header">Month Ach</th><th class="sub-header">%</th>
+                    <th class="sub-header">Today Tgt</th><th class="sub-header">Achieve</th><th class="sub-header">Month Tgt</th><th class="sub-header">Month Ach</th><th class="sub-header">%</th>
+                    <th class="sub-header">Total Tg-Retail</th><th class="sub-header">Total Acv Retail</th><th class="sub-header">%</th>
+                    <th class="sub-header">New OutlTgt</th><th class="sub-header">Achieve</th><th class="sub-header">Q-Ach</th>
+                    <th class="sub-header">Collection TG</th><th class="sub-header">Acv Value</th><th class="sub-header">Cu- Value</th>
+                    <th class="sub-header">Fan Booking TG</th><th class="sub-header">Fan Booking Ach</th><th class="sub-header">Fan Collection</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody2"></tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="5" style="text-align: right; font-weight: bold;">Total:</td>
+                    <td id="tot2-order-tgt">0</td><td id="tot2-order-acv">0</td><td id="tot2-cu-acv">0</td>
+                    <td id="tot2-today-ims-tgt">0</td><td id="tot2-today-ims-acv">0</td><td id="tot2-month-ims-tgt">0</td><td id="tot2-cu-acv-val">0</td><td id="tot2-percent1">-%</td>
+                    <td id="tot2-memo-today-tgt">0</td><td id="tot2-memo-ach">0</td><td id="tot2-memo-month-tgt">0</td><td id="tot2-memo-month-ach">0</td><td id="tot2-memo-percent">-%</td>
+                    <td id="tot2-pg-today-tgt">0</td><td id="tot2-pg-ach">0</td><td id="tot2-pg-month-tgt">0</td><td id="tot2-pg-month-ach">0</td><td id="tot2-pg-percent">-%</td>
+                    <td id="tot2-bus-retl-tgt">0</td><td id="tot2-t-ach">0</td><td id="tot2-percent2">-%</td>
+                    <td id="tot2-new-outl-tgt">0</td><td id="tot2-achieve">0</td><td id="tot2-q-ach">0</td>
+                    <td id="tot2-coll-tg">0</td><td id="tot2-acv-val">0</td><td id="tot2-cu-val">0</td>
+                    <td id="tot2-fan-tg">0</td><td id="tot2-fan-ach">0</td><td id="tot2-fan-coll">0</td>
+                    <td></td><td></td><td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <!-- Firebase SDK Modular Import -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, set, get, child, remove, onDisconnect, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCw3LffHrnOmxQoyYnRruX4E0AUSExvshI",
+            authDomain: "my-app-b86fb.firebaseapp.com",
+            databaseURL: "https://my-app-b86fb-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "my-app-b86fb",
+            storageBucket: "my-app-b86fb.firebasestorage.app",
+            messagingSenderId: "538866705016",
+            appId: "1:538866705016:web:565f70b9973600a661038d",
+            measurementId: "G-VTMVV3XNQQ"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let nationalDataStructure = {
+            "Sylhet Division": {
+                territories: ["Kishoreganj", "Sylhet Sadar", "Habiganj"]
+            }
+        };
+
+        let currentSelectedDivision = "Sylhet Division";
+        let currentSelectedTerritory = "Kishoreganj";
+        let authorizedTerritoryOrRole = null; 
+        let isAdminUser = false; 
+        let isNsmUser = false;
+        let isDsmUser = false;
+        let autoSaveTimer = null;
+        let isInitialLoading = true;
+        let showActionsState = false;
+        let isNationalOverviewView = false;
+        let globalAllReportsData = {};
+        let cachedOnlineUsersData = {};
+        let currentUserName = "";
+        let currentDeviceId = "";
+        let isPresenceInitialized = false;
+
+        function getFormattedDateTime() {
+            return new Date().toLocaleString('en-US', {
+                year: 'numeric', month: 'numeric', day: 'numeric',
+                hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: true
+            });
+        }
+
+        window.verifyAndEnterApp = function() {
+            const val = document.getElementById('authTerritoryInput').value.trim();
+
+            if (!val) {
+                alert("দয়া করে টেরিটরি অথবা সঠিক ভূমিকা (Admin, NSM, DSM) লিখুন!");
+                return;
+            }
+
+            if (!currentDeviceId) {
+                currentDeviceId = "device_" + Math.random().toString(36).substring(2, 11) + "_" + Date.now();
+                localStorage.setItem("national_report_device_id", currentDeviceId);
+            }
+
+            const upperVal = val.toUpperCase();
+            if (upperVal === "ADMIN") {
+                isAdminUser = true; isNsmUser = false; isDsmUser = false;
+                currentUserName = "System Administrator";
+                authorizedTerritoryOrRole = "Admin";
+            } else if (upperVal === "NSM") {
+                isAdminUser = false; isNsmUser = true; isDsmUser = false;
+                currentUserName = "National Sales Manager (NSM)";
+                authorizedTerritoryOrRole = "NSM";
+            } else if (upperVal === "DSM") {
+                isAdminUser = false; isNsmUser = false; isDsmUser = true;
+                currentUserName = "Divisional Sales Manager (DSM)";
+                authorizedTerritoryOrRole = "DSM";
+            } else {
+                let foundTerr = null;
+                let foundDiv = null;
+                Object.keys(nationalDataStructure).forEach(div => {
+                    nationalDataStructure[div].territories.forEach(terr => {
+                        if (terr.toLowerCase() === val.toLowerCase()) {
+                            foundTerr = terr;
+                            foundDiv = div;
+                        }
+                    });
+                });
+
+                if (!foundTerr) {
+                    alert(`❌ ভুল নাম! সঠিক টেরিটরি অথবা Admin, NSM, DSM দিন।`);
+                    return;
+                }
+                isAdminUser = false; isNsmUser = false; isDsmUser = false;
+                currentUserName = foundTerr + " FO";
+                authorizedTerritoryOrRole = foundTerr;
+                currentSelectedDivision = foundDiv;
+                currentSelectedTerritory = foundTerr;
+            }
+
+            localStorage.setItem("national_report_user_name", currentUserName);
+            localStorage.setItem("national_report_auth", authorizedTerritoryOrRole);
+            localStorage.setItem("national_report_div", currentSelectedDivision);
+            localStorage.setItem("national_report_terr", currentSelectedTerritory);
+            localStorage.setItem("national_report_is_logged_in", "true");
+
+            document.getElementById('appAuthModal').style.display = 'none';
+            applyUIRoles();
+            initOnlineUserPresence();
+            loadGlobalMetadataFromFirebase();
+        };
+
+        window.logoutUser = function() {
+            if (currentDeviceId) {
+                remove(ref(db, `online_users/${currentDeviceId}`)).then(() => {
+                    localStorage.clear();
+                    location.reload();
+                }).catch(() => {
+                    localStorage.clear();
+                    location.reload();
+                });
+            } else {
+                localStorage.clear();
+                location.reload();
+            }
+        };
+
+        function applyUIRoles() {
+            if (isAdminUser) {
+                document.getElementById('btnAddDivision').style.display = 'inline-flex';
+                document.getElementById('btnAddTerritory').style.display = 'inline-flex';
+                document.getElementById('btnOpenAdmin').style.display = 'inline-flex';
+                document.getElementById('menuManageBtn').style.display = 'block';
+                document.getElementById('menuUploadLabel').style.display = 'flex';
+                document.getElementById('menuAddRow').style.display = 'block';
+                document.getElementById('territoryAdminControlsDiv').style.display = 'block';
+            } else if (isNsmUser || isDsmUser) {
+                document.getElementById('btnAddDivision').style.display = isNsmUser ? 'inline-flex' : 'none';
+                document.getElementById('btnAddTerritory').style.display = 'none';
+                document.getElementById('btnOpenAdmin').style.display = 'inline-flex';
+                document.getElementById('menuManageBtn').style.display = 'none';
+                document.getElementById('menuUploadLabel').style.display = 'none';
+                document.getElementById('menuAddRow').style.display = 'none';
+            } else {
+                document.getElementById('btnAddDivision').style.display = 'none';
+                document.getElementById('btnAddTerritory').style.display = 'none';
+                document.getElementById('btnOpenAdmin').style.display = 'none';
+            }
+        }
+
+        window.onload = function() {
+            const isLoggedIn = localStorage.getItem("national_report_is_logged_in");
+            const savedName = localStorage.getItem("national_report_user_name");
+            const savedAuth = localStorage.getItem("national_report_auth");
+            const savedDiv = localStorage.getItem("national_report_div");
+            const savedTerr = localStorage.getItem("national_report_terr");
+            const savedDeviceId = localStorage.getItem("national_report_device_id");
+
+            fetchStructureFromFirebase().then(() => {
+                if (isLoggedIn === "true" && savedName && savedAuth) {
+                    currentUserName = savedName;
+                    currentDeviceId = savedDeviceId || ("device_" + Math.random().toString(36).substring(2, 11) + "_" + Date.now());
+                    localStorage.setItem("national_report_device_id", currentDeviceId);
+
+                    if (savedAuth === "Admin") { isAdminUser = true; }
+                    else if (savedAuth === "NSM") { isNsmUser = true; }
+                    else if (savedAuth === "DSM") { isDsmUser = true; }
+                    else { authorizedTerritoryOrRole = savedAuth; }
+
+                    if (savedDiv && nationalDataStructure[savedDiv]) currentSelectedDivision = savedDiv;
+                    if (savedTerr) currentSelectedTerritory = savedTerr;
+
+                    document.getElementById('appAuthModal').style.display = 'none';
+                    applyUIRoles();
+                    initOnlineUserPresence();
+                    loadGlobalMetadataFromFirebase();
+                } else {
+                    document.getElementById('appAuthModal').style.display = 'flex';
+                }
+            });
+        };
+
+        async function fetchStructureFromFirebase() {
+            try {
+                const snap = await get(ref(db, 'national_structure'));
+                if (snap.exists()) {
+                    nationalDataStructure = snap.val();
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        function initOnlineUserPresence() {
+            currentUserName = localStorage.getItem("national_report_user_name");
+            if (!currentUserName) return;
+            currentDeviceId = localStorage.getItem("national_report_device_id");
+
+            const connectedRef = ref(db, ".info/connected");
+            const userRef = ref(db, `online_users/${currentDeviceId}`);
+            onDisconnect(userRef).remove();
+
+            onValue(connectedRef, (snap) => {
+                if (snap.val() === true) {
+                    set(userRef, {
+                        userName: `${currentUserName} [${currentSelectedDivision}]`,
+                        deviceId: currentDeviceId,
+                        userAgent: navigator.userAgent.substring(0, 50),
+                        onlineAt: new Date().toLocaleTimeString(),
+                        timestamp: serverTimestamp()
+                    }).then(() => {
+                        isPresenceInitialized = true;
+                        listenToOnlineUsers();
+                    });
+                }
+            });
+        }
+
+        function listenToOnlineUsers() {
+            onValue(ref(db, "online_users"), (snapshot) => {
+                const usersData = snapshot.exists() ? snapshot.val() : {};
+                if (isPresenceInitialized && usersData[currentDeviceId] === undefined && !isAdminUser && !isNsmUser) {
+                    alert("⚠️ আপনার সেশনটি অ্যাডমিন কর্তৃক টার্মিনেট করা হয়েছে।");
+                    localStorage.clear();
+                    location.reload();
+                    return;
+                }
+                cachedOnlineUsersData = usersData;
+                document.getElementById('onlineUsersCount').innerText = Object.keys(usersData).length || 1;
+            });
+        }
+
+        window.openOnlineUsersModal = function() {
+            const tbody = document.getElementById('onlineUsersTableBody');
+            tbody.innerHTML = "";
+            let sl = 0;
+            Object.keys(cachedOnlineUsersData).forEach(id => {
+                sl++;
+                const info = cachedOnlineUsersData[id] || {};
+                tbody.innerHTML += `<tr><td>${sl}</td><td style="font-weight:bold; color:#0284c7;">${info.userName}</td><td style="font-size:12px;">${info.userAgent}</td><td>${info.onlineAt}</td></tr>`;
+            });
+            document.getElementById('onlineUsersModal').style.display = 'flex';
+        };
+        window.closeOnlineUsersModal = function() { document.getElementById('onlineUsersModal').style.display = 'none'; };
+
+        window.openAdminPanelModal = function() {
+            const tbody = document.getElementById('adminOnlineUsersTableBody');
+            tbody.innerHTML = "";
+            let sl = 0;
+            Object.keys(cachedOnlineUsersData).forEach(id => {
+                sl++;
+                const info = cachedOnlineUsersData[id] || {};
+                tbody.innerHTML += `<tr><td>${sl}</td><td style="font-weight:bold; color:#7c3aed;">${info.userName}</td><td style="font-size:12px;">${info.userAgent}</td><td>${isAdminUser ? `<button class="btn-row-delete" onclick="adminKickUser('${id}')">Kick Out 🛑</button>` : 'Active'}</td></tr>`;
+            });
+            document.getElementById('territoryAdminControlsDiv').style.display = (isAdminUser || isNsmUser) ? 'block' : 'none';
+            document.getElementById('adminPanelModal').style.display = 'flex';
+        };
+        window.closeAdminPanelModal = function() { document.getElementById('adminPanelModal').style.display = 'none'; };
+
+        window.adminKickUser = function(id) {
+            if (!isAdminUser) return;
+            remove(ref(db, `online_users/${id}`)).then(() => openAdminPanelModal());
+        };
+
+        window.openManageStructureModal = function() {
+            const body = document.getElementById('manageStructureBody');
+            body.innerHTML = "";
+            
+            Object.keys(nationalDataStructure).forEach((divName, divIdx) => {
+                let divBox = document.createElement('div');
+                divBox.style.cssText = "background: #f1f5f9; padding: 12px; border-radius: 8px; margin-bottom: 12px; border: 2px solid #cbd5e1;";
+                
+                let divHeader = document.createElement('div');
+                divHeader.style.cssText = "display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;";
+                divHeader.innerHTML = `<strong>Division [${divIdx + 1}]: ${divName}</strong>`;
+                
+                if (isAdminUser) {
+                    let btnGroup = document.createElement('div');
+                    btnGroup.innerHTML = `
+                        <button class="btn" style="background:#0284c7; color:white; padding:4px 8px; font-size:11px;" onclick="renameDivision('${divName}')">✏️ Rename</button>
+                        <button class="btn" style="background:#dc2626; color:white; padding:4px 8px; font-size:11px;" onclick="deleteDivision('${divName}')">🗑️ Delete</button>
+                    `;
+                    divHeader.appendChild(btnGroup);
+                }
+                divBox.appendChild(divHeader);
+
+                let terrList = document.createElement('ul');
+                terrList.style.cssText = "margin: 0; padding-left: 20px; font-size: 13px;";
+                (nationalDataStructure[divName].territories || []).forEach((terr, tIdx) => {
+                    let li = document.createElement('li');
+                    li.style.cssText = "margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;";
+                    li.innerHTML = `<span>${tIdx + 1}. ${terr}</span>`;
+                    
+                    if (isAdminUser) {
+                        let tBtns = document.createElement('div');
+                        tBtns.innerHTML = `
+                            <button class="btn" style="background:#0284c7; color:white; padding:2px 6px; font-size:10px;" onclick="renameTerritory('${divName}', '${terr}')">✏️ Edit</button>
+                            <button class="btn" style="background:#dc2626; color:white; padding:2px 6px; font-size:10px;" onclick="deleteTerritoryDirect('${divName}', '${terr}')">🗑️ Del</button>
+                        `;
+                        li.appendChild(tBtns);
+                    }
+                    terrList.appendChild(li);
+                });
+                divBox.appendChild(terrList);
+                body.appendChild(divBox);
+            });
+
+            document.getElementById('manageStructureModal').style.display = 'flex';
+        };
+
+        window.closeManageStructureModal = function() { document.getElementById('manageStructureModal').style.display = 'none'; };
+
+        window.renameDivision = function(oldDiv) {
+            if (!isAdminUser) return;
+            const newName = prompt(`Enter new name for Division "${oldDiv}":`, oldDiv);
+            if (newName && newName.trim() !== "" && newName !== oldDiv) {
+                const clean = newName.trim();
+                if (nationalDataStructure[clean]) { alert("Division already exists!"); return; }
+                nationalDataStructure[clean] = nationalDataStructure[oldDiv];
+                delete nationalDataStructure[oldDiv];
+                set(ref(db, 'national_structure'), nationalDataStructure).then(() => {
+                    currentSelectedDivision = clean;
+                    renderDivisionButtons();
+                    renderTerritoryButtons();
+                    loadTerritoryData();
+                    openManageStructureModal();
+                });
+            }
+        };
+
+        window.deleteDivision = function(divName) {
+            if (!isAdminUser) return;
+            if (Object.keys(nationalDataStructure).length <= 1) { alert("Cannot delete all divisions!"); return; }
+            if (confirm(`Are you sure to delete Division "${divName}" and its territories?`)) {
+                delete nationalDataStructure[divName];
+                set(ref(db, 'national_structure'), nationalDataStructure).then(() => {
+                    currentSelectedDivision = Object.keys(nationalDataStructure)[0];
+                    currentSelectedTerritory = nationalDataStructure[currentSelectedDivision].territories[0] || "";
+                    renderDivisionButtons();
+                    renderTerritoryButtons();
+                    loadTerritoryData();
+                    openManageStructureModal();
+                });
+            }
+        };
+
+        window.renameTerritory = function(divName, oldTerr) {
+            if (!isAdminUser) return;
+            const newTerr = prompt(`Enter new name for Territory "${oldTerr}" in ${divName}:`, oldTerr);
+            if (newTerr && newTerr.trim() !== "" && newTerr !== oldTerr) {
+                const clean = newTerr.trim();
+                let terrs = nationalDataStructure[divName].territories;
+                if (terrs.includes(clean)) { alert("Territory already exists!"); return; }
+                nationalDataStructure[divName].territories = terrs.map(t => t === oldTerr ? clean : t);
+                set(ref(db, 'national_structure'), nationalDataStructure).then(() => {
+                    currentSelectedDivision = divName;
+                    currentSelectedTerritory = clean;
+                    renderDivisionButtons();
+                    renderTerritoryButtons();
+                    loadTerritoryData();
+                    openManageStructureModal();
+                });
+            }
+        };
+
+        window.deleteTerritoryDirect = function(divName, terrName) {
+            if (!isAdminUser) return;
+            let terrs = nationalDataStructure[divName].territories;
+            if (terrs.length <= 1) { alert("Cannot delete all territories in this division!"); return; }
+            if (confirm(`Delete territory "${terrName}"?`)) {
+                nationalDataStructure[divName].territories = terrs.filter(t => t !== terrName);
+                set(ref(db, 'national_structure'), nationalDataStructure).then(() => {
+                    currentSelectedDivision = divName;
+                    currentSelectedTerritory = nationalDataStructure[divName].territories[0];
+                    renderDivisionButtons();
+                    renderTerritoryButtons();
+                    loadTerritoryData();
+                    openManageStructureModal();
+                });
+            }
+        };
+
+        window.toggleMenuDropdown = function(event) {
+            event.stopPropagation();
+            document.getElementById('menuDropdownContainer').classList.toggle('show');
+        };
+        window.onclick = function(event) {
+            if (!event.target.closest('#menuDropdownContainer')) {
+                const c = document.getElementById('menuDropdownContainer');
+                if (c) c.classList.remove('show');
+            }
+        };
+
+        window.toggleTerritoryActions = function() {
+            if (!isAdminUser) return;
+            showActionsState = !showActionsState;
+            document.querySelectorAll('.territory-pill').forEach(p => {
+                if (showActionsState) p.classList.add('show-actions');
+                else p.classList.remove('show-actions');
+            });
+        };
+
+        window.renderDivisionButtons = function() {
+            const container = document.getElementById('divisionButtonsContainer');
+            container.innerHTML = "";
+            Object.keys(nationalDataStructure).forEach(divName => {
+                const btn = document.createElement('button');
+                btn.className = "btn " + (!isNationalOverviewView && currentSelectedDivision === divName ? "active" : "");
+                btn.style.background = (!isNationalOverviewView && currentSelectedDivision === divName) ? "#d97706" : "#065f46";
+                btn.style.border = "2px solid white";
+                btn.textContent = divName;
+                btn.onclick = () => {
+                    isNationalOverviewView = false;
+                    currentSelectedDivision = divName;
+                    const terrs = nationalDataStructure[divName].territories || [];
+                    currentSelectedTerritory = terrs[0] || "";
+                    localStorage.setItem("national_report_div", currentSelectedDivision);
+                    localStorage.setItem("national_report_terr", currentSelectedTerritory);
+                    renderDivisionButtons();
+                    renderTerritoryButtons();
+                    loadTerritoryData();
+                };
+                container.appendChild(btn);
+            });
+        };
+
+        window.addNewDivision = function() {
+            if (!isAdminUser && !isNsmUser) { alert("Permission denied."); return; }
+            const divName = prompt("Enter new Division name (e.g. Dhaka Division):");
+            if (divName && divName.trim() !== "") {
+                const cleanDiv = divName.trim();
+                if (!nationalDataStructure[cleanDiv]) {
+                    nationalDataStructure[cleanDiv] = { territories: ["Main Territory"] };
+                    set(ref(db, 'national_structure'), nationalDataStructure).then(() => {
+                        currentSelectedDivision = cleanDiv;
+                        currentSelectedTerritory = "Main Territory";
+                        renderDivisionButtons();
+                        loadGlobalMetadataFromFirebase();
+                    });
+                } else { alert("Division already exists!"); }
+            }
+        };
+
+        function isTerritoryThirtyPercentUpdated(terrReport) {
+            if (!terrReport || !terrReport.data1 || terrReport.data1.length === 0) return false;
+            let totalFields = 0, filledFields = 0;
+            terrReport.data1.forEach(row => {
+                const keysToCheck = ['foName', 'pointName', 'orderTarget', 'orderAcv', 'cuAcv', 'todayImsTarget', 'todayImsAcv', 'monthImsTarget', 'cuAcvVal'];
+                keysToCheck.forEach(key => {
+                    totalFields++;
+                    const val = row[key];
+                    if (val !== undefined && val !== null && val !== "" && val !== 0 && val !== "0" && val !== "-") filledFields++;
+                });
+            });
+            return totalFields > 0 && (filledFields / totalFields) * 100 >= 30;
+        }
+
+        window.renderTerritoryButtons = function() {
+            const container = document.getElementById('territoryButtonsContainer');
+            container.innerHTML = "";
+            const terrs = (nationalDataStructure[currentSelectedDivision] || {}).territories || [];
+
+            terrs.forEach((terr, index) => {
+                const safeKey = `${currentSelectedDivision}_${terr}`.replace(/[.#$\/\[\]]/g, "_");
+                const terrReport = globalAllReportsData[safeKey];
+                const hasThirty = isTerritoryThirtyPercentUpdated(terrReport);
+                const isUpdatedToday = terrReport && terrReport.lastUpdated && terrReport.lastUpdated !== "Not Updated" && hasThirty;
+
+                const pill = document.createElement('div');
+                let pillClass = "territory-pill " + (!isNationalOverviewView && terr === currentSelectedTerritory ? "active" : "");
+                if (isUpdatedToday) pillClass += " updated";
+                if (showActionsState && isAdminUser) pillClass += " show-actions";
+                pill.className = pillClass;
+
+                const btn = document.createElement('button');
+                btn.type = "button";
+                btn.className = "btn-territory";
+                btn.textContent = `[${index + 1}] ${terr}` + (isUpdatedToday ? " ●" : "");
+                btn.onclick = () => {
+                    if (!isAdminUser && !isNsmUser && !isDsmUser && authorizedTerritoryOrRole.toLowerCase() !== terr.toLowerCase()) {
+                        alert(`❌ আপনার অ্যাকাউন্টটি কেবল "${authorizedTerritoryOrRole}" টেরিটোরির জন্য অনুমোদিত।`);
+                        return;
+                    }
+                    isNationalOverviewView = false;
+                    currentSelectedTerritory = terr;
+                    localStorage.setItem("national_report_terr", currentSelectedTerritory);
+                    document.getElementById('searchInput').value = "";
+                    renderTerritoryButtons();
+                    loadTerritoryData();
+                };
+
+                const actionContainer = document.createElement('div');
+                actionContainer.className = "territory-action-container";
+                if (isAdminUser) {
+                    const editBtn = document.createElement('button');
+                    editBtn.type = "button"; editBtn.className = "territory-action-btn"; editBtn.innerHTML = "✏️";
+                    editBtn.onclick = (e) => { e.stopPropagation(); renameTerritory(currentSelectedDivision, terr); };
+                    
+                    const delBtn = document.createElement('button');
+                    delBtn.type = "button"; delBtn.className = "territory-action-btn"; delBtn.innerHTML = "❌";
+                    delBtn.onclick = (e) => { e.stopPropagation(); deleteTerritoryDirect(currentSelectedDivision, terr); };
+                    
+                    actionContainer.appendChild(editBtn);
+                    actionContainer.appendChild(delBtn);
+                }
+
+                pill.appendChild(btn);
+                if (isAdminUser) pill.appendChild(actionContainer);
+                container.appendChild(pill);
+            });
+        };
+
+        window.addNewTerritory = function() {
+            if (!isAdminUser) { alert("Only Administrator can add territories."); return; }
+            const terrName = prompt(`Enter new Territory name for ${currentSelectedDivision}:`);
+            if (terrName && terrName.trim() !== "") {
+                const clean = terrName.trim();
+                if (!nationalDataStructure[currentSelectedDivision].territories.includes(clean)) {
+                    nationalDataStructure[currentSelectedDivision].territories.push(clean);
+                    set(ref(db, 'national_structure'), nationalDataStructure).then(() => {
+                        currentSelectedTerritory = clean;
+                        renderTerritoryButtons();
+                        loadTerritoryData();
+                    });
+                } else { alert("Territory already exists in this division!"); }
+            }
+        };
+
+        window.loadGlobalMetadataFromFirebase = function() {
+            isInitialLoading = true;
+            get(ref(db, 'reports')).then((snapshot) => {
+                globalAllReportsData = snapshot.exists() ? snapshot.val() : {};
+                renderDivisionButtons();
+                renderTerritoryButtons();
+                loadTerritoryData();
+            }).catch(e => {
+                console.error(e);
+                renderDivisionButtons();
+                renderTerritoryButtons();
+                loadTerritoryData();
+            });
+        };
+
+        window.loadNationalOverviewData = function() {
+            isNationalOverviewView = true;
+            document.getElementById('searchInput').value = "";
+            renderDivisionButtons();
+            renderTerritoryButtons();
+            isInitialLoading = true;
+
+            get(ref(db, 'reports')).then((snapshot) => {
+                globalAllReportsData = snapshot.exists() ? snapshot.val() : {};
+                const tbody1 = document.getElementById('tableBody1');
+                const tbody2 = document.getElementById('tableBody2');
+                tbody1.innerHTML = ""; tbody2.innerHTML = "";
+
+                let gIdx1 = 0, gIdx2 = 0;
+                Object.keys(globalAllReportsData).forEach(key => {
+                    const report = globalAllReportsData[key];
+                    if (report) {
+                        const hasThirty = isTerritoryThirtyPercentUpdated(report);
+                        const tTime = (hasThirty && report.lastUpdated) ? report.lastUpdated : "Not Updated";
+                        if (report.data1) {
+                            report.data1.forEach(r => {
+                                gIdx1++;
+                                appendRowWithData(tbody1, Object.assign({}, r, { lastUpdatedTime: tTime }), gIdx1, true);
+                            });
+                        }
+                        if (report.data2) {
+                            report.data2.forEach(r => {
+                                gIdx2++;
+                                appendRowWithData(tbody2, Object.assign({}, r, { lastUpdatedTime: tTime }), gIdx2, true);
+                            });
+                        }
+                    }
+                });
+                calculateTotals();
+                renderSummaryTables();
+                document.getElementById('lastUpdateBanner').innerText = "🕒 National Overview (All Divisions - Read Only)";
+                isInitialLoading = false;
+            }).catch(e => { console.error(e); isInitialLoading = false; });
+        };
+
+        window.filterTableData = function() {
+            const filter = document.getElementById('searchInput').value.toLowerCase();
+            ['tableBody1', 'tableBody2'].forEach(tbodyId => {
+                document.querySelectorAll(`#${tbodyId} tr`).forEach(row => {
+                    const terr = row.cells[2]?.querySelector('input')?.value.toLowerCase() || "";
+                    const fo = row.cells[3]?.querySelector('input')?.value.toLowerCase() || "";
+                    const point = row.cells[4]?.querySelector('input')?.value.toLowerCase() || "";
+                    row.style.display = (terr.includes(filter) || fo.includes(filter) || point.includes(filter)) ? "" : "none";
+                });
+            });
+            calculateTotals();
+        };
+
+        window.openSpecialReportModal = function(reportType) {
+            const modalTitle = document.getElementById('specialReportTitle');
+            const metricHeader = document.getElementById('specialMetricHeader');
+            const tbody = document.getElementById('specialReportTableBody');
+            tbody.innerHTML = "";
+
+            let titleText = "";
+            let metricText = "";
+
+            if (reportType === 'Lifting') {
+                titleText = "📦 লিফটিং রিপোর্ট (Lifting Report)";
+                metricText = "Order Target / Acv";
+            } else if (reportType === 'Collection') {
+                titleText = "💰 কালেকশন রিপোর্ট (Collection Report)";
+                metricText = "Collection Value";
+            } else if (reportType === 'Due') {
+                titleText = "📑 পূর্বের বকেয়া রিপোর্ট (Due Report)";
+                metricText = "Remarks / Due Status";
+            }
+
+            modalTitle.innerText = titleText;
+            metricHeader.innerText = metricText;
+
+            let sl = 0;
+            Object.keys(nationalDataStructure).forEach(div => {
+                (nationalDataStructure[div].territories || []).forEach(terr => {
+                    const safeKey = `${div}_${terr}`.replace(/[.#$\/\[\]]/g, "_");
+                    let terrData = (globalAllReportsData[safeKey] || {}).data1 || [];
+                    terrData.forEach(row => {
+                        sl++;
+                        let valStr = "";
+                        if (reportType === 'Lifting') {
+                            valStr = `Tgt: ${row.orderTarget || 0} | Acv: ${row.orderAcv || 0}`;
+                        } else if (reportType === 'Collection') {
+                            valStr = `Acv Val: ${row.acvVal || 0} | Cu Val: ${row.cuVal || 0}`;
+                        } else if (reportType === 'Due') {
+                            valStr = row.remarks || 'N/A';
+                        }
+
+                        tbody.innerHTML += `
+                            <tr>
+                                <td>${sl}</td>
+                                <td style="font-weight:bold;">${div}</td>
+                                <td>${terr}</td>
+                                <td>${row.foName || '-'}</td>
+                                <td>${row.pointName || '-'}</td>
+                                <td style="font-weight:bold; color:#065f46;">${valStr}</td>
+                            </tr>
+                        `;
+                    });
+                });
+            });
+
+            document.getElementById('specialReportModal').style.display = 'flex';
+        };
+
+        window.closeSpecialReportModal = function() {
+            document.getElementById('specialReportModal').style.display = 'none';
+        };
+
+        window.handleExcelUpload = function(event) {
+            if (!isAdminUser) { alert("Permission denied."); return; }
+            if (isNationalOverviewView) { alert("Please select a specific territory first!"); return; }
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    const tbody1 = document.getElementById('tableBody1');
+                    tbody1.innerHTML = "";
+                    const nowFormatted = getFormattedDateTime();
+                    let rowCount = 0;
+                    jsonRows.forEach((row, index) => {
+                        if (index >= 4 && row.length > 3 && row[2]) {
+                            rowCount++;
+                            let rowData = {
+                                sl: rowCount, territory: currentSelectedTerritory, foName: row[3] || '', pointName: row[4] || '',
+                                orderTarget: row[5] || 0, orderAcv: row[6] || 0, cuAcv: row[7] || 0, 
+                                todayImsTarget: row[8] || 0, todayImsAcv: row[9] || 0, monthImsTarget: row[10] || 0, cuAcvVal: row[11] || 0, percent1: row[12] || '-',
+                                memoTodayTgt: row[13] || 0, memoAch: row[14] || 0, memoMonthTgt: row[15] || 0, memoMonthAch: row[16] || 0, memoPercent: row[17] || '-',
+                                pgTodayTgt: row[18] || 0, pgAch: row[19] || 0, pgMonthTgt: row[20] || 0, pgMonthAch: row[21] || 0, pgPercent: row[22] || '-',
+                                busRetlTgt: row[23] || 0, tAch: row[24] || 0, percent2: row[25] || '-', newOutlTgt: row[26] || 0, achieve: row[27] || 0, qAch: row[28] || 0,
+                                collectionTg: row[29] || 0, acvVal: row[30] || 0, cuVal: row[31] || 0, fanTg: row[32] || 0, fanAch: row[33] || 0, fanColl: row[34] || 0, remarks: row[35] || '', adminComments: row[36] || '', lastUpdatedTime: nowFormatted
+                            };
+                            appendRowWithData(tbody1, rowData, rowCount, false);
+                        }
+                    });
+                    calculateTotals();
+                    saveDataToFirebase(false);
+                    alert("Excel uploaded successfully!");
+                } catch (error) { alert("Error reading Excel: " + error.message); }
+            };
+            reader.readAsArrayBuffer(file);
+        };
+
+        window.exportTableToExcel = function() {
+            const wb = XLSX.utils.book_new();
+            const extractTableData = (tableId) => {
+                const rows = document.querySelectorAll('#' + tableId + ' tr');
+                const exportData = [];
+                rows.forEach((row) => {
+                    const cols = row.querySelectorAll('th, td');
+                    const rowData = [];
+                    for (let i = 0; i < cols.length - 1; i++) {
+                        const input = cols[i].querySelector('input');
+                        rowData.push(input ? input.value : cols[i].innerText.trim());
+                    }
+                    exportData.push(rowData);
+                });
+                return exportData;
+            };
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(extractTableData('reportTable1')), "Today_Performance");
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(extractTableData('reportTable2')), "Tomorrow_Forecast");
+            XLSX.writeFile(wb, `${currentSelectedDivision}_${currentSelectedTerritory}_Report.xlsx`);
+        };
+
+        window.saveDataToFirebase = function(showAlert = true) {
+            if (isNationalOverviewView || isDsmUser) { if (showAlert) alert("Overview or DSM view cannot directly save. Select a specific territory!"); return; }
+            const safeKey = `${currentSelectedDivision}_${currentSelectedTerritory}`.replace(/[.#$\/\[\]]/g, "_");
+            const date = document.getElementById('reportDate').value || "";
+            const nowFormatted = getFormattedDateTime();
+
+            const getTableData = (tbodyId) => {
+                let data = [];
+                document.querySelectorAll(`#${tbodyId} tr`).forEach((row) => {
+                    const inputs = row.querySelectorAll('input');
+                    if(inputs.length > 0) {
+                        data.push({
+                            sl: inputs[0].value, territory: currentSelectedTerritory, foName: inputs[2].value, pointName: inputs[3].value,
+                            orderTarget: inputs[4].value, orderAcv: inputs[5].value, cuAcv: inputs[6].value, 
+                            todayImsTarget: inputs[7].value, todayImsAcv: inputs[8].value, monthImsTarget: inputs[9].value, cuAcvVal: inputs[10].value, percent1: inputs[11].value,
+                            memoTodayTgt: inputs[12].value, memoAch: inputs[13].value, memoMonthTgt: inputs[14].value, memoMonthAch: inputs[15].value, memoPercent: inputs[16].value,
+                            pgTodayTgt: inputs[17].value, pgAch: inputs[18].value, pgMonthTgt: inputs[19].value, pgMonthAch: inputs[20].value, pgPercent: inputs[21].value,
+                            busRetlTgt: inputs[22].value, tAch: inputs[23].value, percent2: inputs[24].value, newOutlTgt: inputs[25].value, achieve: inputs[26].value, qAch: inputs[27].value,
+                            collectionTg: inputs[28].value, acvVal: inputs[29].value, cuVal: inputs[30].value, fanTg: inputs[31].value, fanAch: inputs[32].value, fanColl: inputs[33].value, 
+                            remarks: inputs[34] ? inputs[34].value : '', adminComments: inputs[35] ? inputs[35].value : '', lastUpdatedTime: nowFormatted
+                        });
+                    }
+                });
+                return data;
+            };
+
+            const data1 = getTableData('tableBody1');
+            const data2 = getTableData('tableBody2');
+            const finalSavedTime = isTerritoryThirtyPercentUpdated({data1: data1}) ? nowFormatted : "Not Updated";
+
+            if (!globalAllReportsData[safeKey]) globalAllReportsData[safeKey] = {};
+            globalAllReportsData[safeKey].data1 = data1;
+            globalAllReportsData[safeKey].data2 = data2;
+            globalAllReportsData[safeKey].divisionName = currentSelectedDivision;
+            globalAllReportsData[safeKey].territoryName = currentSelectedTerritory;
+            globalAllReportsData[safeKey].lastUpdated = finalSavedTime;
+
+            set(ref(db, 'reports/' + safeKey), {
+                divisionName: currentSelectedDivision, territoryName: currentSelectedTerritory, reportDate: date, lastUpdated: finalSavedTime, data1: data1, data2: data2
+            }).then(() => {
+                const statusEl = document.getElementById('autoSaveStatus');
+                statusEl.innerText = "✓ Saved";
+                setTimeout(() => statusEl.innerText = "", 1500);
+                renderTerritoryButtons();
+                renderSummaryTables();
+                document.getElementById('lastUpdateBanner').innerText = `🕒 Last Updated (${currentSelectedTerritory}): ${finalSavedTime}`;
+                if (showAlert) alert("Data saved successfully!");
+            }).catch(e => console.error(e));
+        };
+
+        window.triggerAutoSave = function() {
+            if (isInitialLoading || isNationalOverviewView || isDsmUser) return;
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => saveDataToFirebase(false), 400);
+        };
+
+        window.loadTerritoryData = function() {
+            isInitialLoading = true;
+            const safeKey = `${currentSelectedDivision}_${currentSelectedTerritory}`.replace(/[.#$\/\[\]]/g, "_");
+
+            get(child(ref(db), 'reports/' + safeKey)).then((snapshot) => {
+                const report = snapshot.exists() ? snapshot.val() : {};
+                globalAllReportsData[safeKey] = report;
+                
+                const tbody1 = document.getElementById('tableBody1');
+                const tbody2 = document.getElementById('tableBody2');
+                tbody1.innerHTML = ""; tbody2.innerHTML = "";
+
+                const isReadOnly = (!isAdminUser && !isNsmUser && !isDsmUser && authorizedTerritoryOrRole.toLowerCase() !== currentSelectedTerritory.toLowerCase());
+
+                if (snapshot.exists()) {
+                    document.getElementById('reportDate').value = report.reportDate || "";
+                    const hasThirty = isTerritoryThirtyPercentUpdated(report);
+                    const tTime = (hasThirty && report.lastUpdated && report.lastUpdated !== "Not Updated") ? report.lastUpdated : "Not Updated";
+                    
+                    document.getElementById('lastUpdateBanner').innerText = `🕒 Last Updated (${currentSelectedTerritory}): ${tTime}`;
+
+                    if(report.data1 && report.data1.length > 0) {
+                        report.data1.forEach((row, i) => {
+                            row.lastUpdatedTime = tTime;
+                            appendRowWithData(tbody1, row, i + 1, isReadOnly);
+                        });
+                    } else { addRowToTable(tbody1); }
+
+                    if(report.data2 && report.data2.length > 0) {
+                        report.data2.forEach((row, i) => {
+                            row.lastUpdatedTime = tTime;
+                            appendRowWithData(tbody2, row, i + 1, isReadOnly);
+                        });
+                    } else { addRowToTable(tbody2); }
+                } else {
+                    document.getElementById('reportDate').value = "";
+                    document.getElementById('lastUpdateBanner').innerText = `🕒 Last Updated (${currentSelectedTerritory}): Not Updated`;
+                    addRowToTable(tbody1);
+                    addRowToTable(tbody2);
+                }
+                calculateTotals();
+                renderSummaryTables();
+                isInitialLoading = false;
+            }).catch(e => {
+                console.error(e);
+                isInitialLoading = false;
+                addRowToTable(document.getElementById('tableBody1'));
+                addRowToTable(document.getElementById('tableBody2'));
+            });
+        };
+
+        window.updateSummaryAdminComment = function(terrName, val) {
+            if (!isAdminUser && !isNsmUser && !isDsmUser) return;
+            const safeKey = `${currentSelectedDivision}_${terrName}`.replace(/[.#$\/\[\]]/g, "_");
+            if (!globalAllReportsData[safeKey]) globalAllReportsData[safeKey] = {};
+            if (!globalAllReportsData[safeKey].data1) globalAllReportsData[safeKey].data1 = [{ adminComments: val }];
+            else globalAllReportsData[safeKey].data1.forEach(r => r.adminComments = val);
+
+            const reportRef = ref(db, 'reports/' + safeKey);
+            get(reportRef).then((snap) => {
+                let d = snap.exists() ? snap.val() : { divisionName: currentSelectedDivision, territoryName: terrName };
+                if (!d.data1) d.data1 = globalAllReportsData[safeKey].data1;
+                else d.data1.forEach(r => r.adminComments = val);
+                set(reportRef, d);
+            });
+        };
+
+        function renderSummaryTables() {
+            renderDivisionSummaryTable();
+            renderTerritorySummaryTable();
+        }
+
+        function renderDivisionSummaryTable() {
+            const divTbody = document.getElementById('divSummaryTableBody');
+            divTbody.innerHTML = "";
+            const divTfoot = document.getElementById('divSummaryTableFoot');
+            divTfoot.innerHTML = "";
+
+            let natOrderTgt = 0, natOrderAcv = 0, natCuAcv = 0, natTodayImsTgt = 0, natTodayImsAcv = 0, natMonthIms = 0, natCuAcvVal = 0;
+            let natMemoTodayTgt = 0, natMemoAch = 0, natMemoMonthTgt = 0, natMemoMonthAch = 0;
+            let natPgTodayTgt = 0, natPgAch = 0, natPgMonthTgt = 0, natPgMonthAch = 0;
+            let natBusRetlTgt = 0, natTAch = 0, natNewOutlTgt = 0, natAchieve = 0, natQAch = 0, natColl = 0, natAcvVal = 0, natCuVal = 0;
+            let natFanTg = 0, natFanAch = 0, natFanColl = 0;
+
+            let divSl = 0;
+            Object.keys(nationalDataStructure).forEach(div => {
+                divSl++;
+                let dOrderTgt = 0, dOrderAcv = 0, dCuAcv = 0, dTodayImsTgt = 0, dTodayImsAcv = 0, dMonthIms = 0, dCuAcvVal = 0;
+                let dMemoTodayTgt = 0, dMemoAch = 0, dMemoMonthTgt = 0, dMemoMonthAch = 0;
+                let dPgTodayTgt = 0, dPgAch = 0, dPgMonthTgt = 0, dPgMonthAch = 0;
+                let dBusRetlTgt = 0, dTAch = 0, dNewOutlTgt = 0, dAchieve = 0, dQAch = 0, dColl = 0, dAcvVal = 0, dCuVal = 0;
+                let dFanTg = 0, dFanAch = 0, dFanColl = 0;
+
+                (nationalDataStructure[div].territories || []).forEach(terr => {
+                    const safeKey = `${div}_${terr}`.replace(/[.#$\/\[\]]/g, "_");
+                    let terrData = [];
+                    if (!isNationalOverviewView && currentSelectedDivision === div && currentSelectedTerritory === terr && !isDsmUser && !isNsmUser) {
+                        document.querySelectorAll('#tableBody1 tr').forEach(row => {
+                            const inputs = row.querySelectorAll('input');
+                            if (inputs.length > 0) {
+                                terrData.push({
+                                    orderTarget: inputs[4].value, orderAcv: inputs[5].value, cuAcv: inputs[6].value,
+                                    todayImsTarget: inputs[7].value, todayImsAcv: inputs[8].value, monthImsTarget: inputs[9].value, cuAcvVal: inputs[10].value,
+                                    memoTodayTgt: inputs[12].value, memoAch: inputs[13].value, memoMonthTgt: inputs[14].value, memoMonthAch: inputs[15].value,
+                                    pgTodayTgt: inputs[17].value, pgAch: inputs[18].value, pgMonthTgt: inputs[19].value, pgMonthAch: inputs[20].value,
+                                    busRetlTgt: inputs[22].value, tAch: inputs[23].value, newOutlTgt: inputs[25].value,
+                                    achieve: inputs[26].value, qAch: inputs[27].value, collectionTg: inputs[28].value,
+                                    acvVal: inputs[29].value, cuVal: inputs[30].value, fanTg: inputs[31].value,
+                                    fanAch: inputs[32].value, fanColl: inputs[33].value
+                                });
+                            }
+                        });
+                    } else {
+                        terrData = (globalAllReportsData[safeKey] || {}).data1 || [];
+                    }
+
+                    terrData.forEach(row => {
+                        dOrderTgt += parseFloat(row.orderTarget) || 0;
+                        dOrderAcv += parseFloat(row.orderAcv) || 0;
+                        dCuAcv += parseFloat(row.cuAcv) || 0;
+                        dTodayImsTgt += parseFloat(row.todayImsTarget) || 0;
+                        dTodayImsAcv += parseFloat(row.todayImsAcv) || 0;
+                        dMonthIms += parseFloat(row.monthImsTarget) || 0;
+                        dCuAcvVal += parseFloat(row.cuAcvVal) || 0;
+                        dMemoTodayTgt += parseFloat(row.memoTodayTgt) || 0;
+                        dMemoAch += parseFloat(row.memoAch) || 0;
+                        dMemoMonthTgt += parseFloat(row.memoMonthTgt) || 0;
+                        dMemoMonthAch += parseFloat(row.memoMonthAch) || 0;
+                        dPgTodayTgt += parseFloat(row.pgTodayTgt) || 0;
+                        dPgAch += parseFloat(row.pgAch) || 0;
+                        dPgMonthTgt += parseFloat(row.pgMonthTgt) || 0;
+                        dPgMonthAch += parseFloat(row.pgMonthAch) || 0;
+                        dBusRetlTgt += parseFloat(row.busRetlTgt) || 0;
+                        dTAch += parseFloat(row.tAch) || 0;
+                        dNewOutlTgt += parseFloat(row.newOutlTgt) || 0;
+                        dAchieve += parseFloat(row.achieve) || 0;
+                        dQAch += parseFloat(row.qAch) || 0;
+                        dColl += parseFloat(row.collectionTg) || 0;
+                        dAcvVal += parseFloat(row.acvVal) || 0;
+                        dCuVal += parseFloat(row.cuVal) || 0;
+                        dFanTg += parseFloat(row.fanTg) || 0;
+                        dFanAch += parseFloat(row.fanAch) || 0;
+                        dFanColl += parseFloat(row.fanColl) || 0;
+                    });
+                });
+
+                natOrderTgt += dOrderTgt; natOrderAcv += dOrderAcv; natCuAcv += dCuAcv;
+                natTodayImsTgt += dTodayImsTgt; natTodayImsAcv += dTodayImsAcv; natMonthIms += dMonthIms; natCuAcvVal += dCuAcvVal;
+                natMemoTodayTgt += dMemoTodayTgt; natMemoAch += dMemoAch; natMemoMonthTgt += dMemoMonthTgt; natMemoMonthAch += dMemoMonthAch;
+                natPgTodayTgt += dPgTodayTgt; natPgAch += dPgAch; natPgMonthTgt += dPgMonthTgt; natPgMonthAch += dPgMonthAch;
+                natBusRetlTgt += dBusRetlTgt; natTAch += dTAch;
+                natNewOutlTgt += dNewOutlTgt; natAchieve += dAchieve; natQAch += dQAch;
+                natColl += dColl; natAcvVal += dAcvVal; natCuVal += dCuVal;
+                natFanTg += dFanTg; natFanAch += dFanAch; natFanColl += dFanColl;
+
+                let dPercent1 = dMonthIms > 0 ? ((dCuAcvVal / dMonthIms) * 100).toFixed(1) + '%' : '-';
+                let dMemoPercent = dMemoMonthTgt > 0 ? ((dMemoMonthAch / dMemoMonthTgt) * 100).toFixed(1) + '%' : '-';
+                let dPgPercent = dPgMonthTgt > 0 ? ((dPgMonthAch / dPgMonthTgt) * 100).toFixed(1) + '%' : '-';
+                let dPercent2 = dBusRetlTgt > 0 ? ((dTAch / dBusRetlTgt) * 100).toFixed(1) + '%' : '-';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><b>[${divSl}]</b></td>
+                    <td style="font-weight: bold; text-align: left; color: #065f46;">${div}</td>
+                    <td>${dOrderTgt.toLocaleString()}</td><td>${dOrderAcv.toLocaleString()}</td><td>${dCuAcv.toLocaleString()}</td>
+                    <td>${dTodayImsTgt.toLocaleString()}</td><td>${dTodayImsAcv.toLocaleString()}</td><td>${dMonthIms.toLocaleString()}</td><td>${dCuAcvVal.toLocaleString()}</td><td>${dPercent1}</td>
+                    <td>${dMemoTodayTgt.toLocaleString()}</td><td>${dMemoAch.toLocaleString()}</td><td>${dMemoMonthTgt.toLocaleString()}</td><td>${dMemoMonthAch.toLocaleString()}</td><td>${dMemoPercent}</td>
+                    <td>${dPgTodayTgt.toLocaleString()}</td><td>${dPgAch.toLocaleString()}</td><td>${dPgMonthTgt.toLocaleString()}</td><td>${dPgMonthAch.toLocaleString()}</td><td>${dPgPercent}</td>
+                    <td>${dBusRetlTgt.toLocaleString()}</td><td>${dTAch.toLocaleString()}</td><td>${dPercent2}</td>
+                    <td>${dNewOutlTgt.toLocaleString()}</td><td>${dAchieve.toLocaleString()}</td><td>${dQAch.toLocaleString()}</td>
+                    <td>${dColl.toLocaleString()}</td><td>${dAcvVal.toLocaleString()}</td><td>${dCuVal.toLocaleString()}</td>
+                    <td>${dFanTg.toLocaleString()}</td><td>${dFanAch.toLocaleString()}</td><td>${dFanColl.toLocaleString()}</td>
+                `;
+                divTbody.appendChild(tr);
+            });
+
+            divTfoot.innerHTML = `
+                <tr style="background-color: #d1fae5; font-weight: 800; color: #065f46;">
+                    <td colspan="2" style="text-align: right;">National Total:</td>
+                    <td>${natOrderTgt.toLocaleString()}</td><td>${natOrderAcv.toLocaleString()}</td><td>${natCuAcv.toLocaleString()}</td>
+                    <td>${natTodayImsTgt.toLocaleString()}</td><td>${natTodayImsAcv.toLocaleString()}</td><td>${natMonthIms.toLocaleString()}</td><td>${natCuAcvVal.toLocaleString()}</td><td>${natMonthIms > 0 ? ((natCuAcvVal / natMonthIms) * 100).toFixed(1) + '%' : '-'}</td>
+                    <td>${natMemoTodayTgt.toLocaleString()}</td><td>${natMemoAch.toLocaleString()}</td><td>${natMemoMonthTgt.toLocaleString()}</td><td>${natMemoMonthAch.toLocaleString()}</td><td>${natMemoMonthTgt > 0 ? ((natMemoMonthAch / natMemoMonthTgt) * 100).toFixed(1) + '%' : '-'}</td>
+                    <td>${natPgTodayTgt.toLocaleString()}</td><td>${natPgAch.toLocaleString()}</td><td>${natPgMonthTgt.toLocaleString()}</td><td>${natPgMonthAch.toLocaleString()}</td><td>${natPgMonthTgt > 0 ? ((natPgMonthAch / natPgMonthTgt) * 100).toFixed(1) + '%' : '-'}</td>
+                    <td>${natBusRetlTgt.toLocaleString()}</td><td>${natTAch.toLocaleString()}</td><td>${natBusRetlTgt > 0 ? ((natTAch / natBusRetlTgt) * 100).toFixed(1) + '%' : '-'}</td>
+                    <td>${natNewOutlTgt.toLocaleString()}</td><td>${natAchieve.toLocaleString()}</td><td>${natQAch.toLocaleString()}</td>
+                    <td>${natColl.toLocaleString()}</td><td>${natAcvVal.toLocaleString()}</td><td>${natCuVal.toLocaleString()}</td>
+                    <td>${natFanTg.toLocaleString()}</td><td>${natFanAch.toLocaleString()}</td><td>${natFanColl.toLocaleString()}</td>
+                </tr>
+            `;
+        }
+
+        function renderTerritorySummaryTable() {
+            const summaryTbody = document.getElementById('summaryTableBody');
+            summaryTbody.innerHTML = "";
+            const summaryTfoot = document.getElementById('summaryTableFoot');
+            summaryTfoot.innerHTML = "";
+
+            // টেরিটোরি সামারি টেবিলের হেডার টাইটেল ডাইনামিক করা (ডিভিশন নাম সহ)
+            const summaryTitleEl = document.getElementById('summaryTableTitle');
+            if (isNationalOverviewView) {
+                summaryTitleEl.innerHTML = `📋 National Overview - Territory-wise Performance Summary Table`;
+            } else {
+                summaryTitleEl.innerHTML = `📋 ${currentSelectedDivision} - Territory-wise Performance Summary Table`;
+            }
+
+            let divOrderTgt = 0, divOrderAcv = 0, divCuAcv = 0, divTodayImsTgt = 0, divTodayImsAcv = 0, divMonthIms = 0, divCuAcvVal = 0;
+            let divMemoTodayTgt = 0, divMemoAch = 0, divMemoMonthTgt = 0, divMemoMonthAch = 0;
+            let divPgTodayTgt = 0, divPgAch = 0, divPgMonthTgt = 0, divPgMonthAch = 0;
+            let divBusRetlTgt = 0, divTAch = 0, divNewOutlTgt = 0, divAchieve = 0, divQAch = 0, divColl = 0, divAcvVal = 0, divCuVal = 0;
+            let divFanTg = 0, divFanAch = 0, divFanColl = 0;
+
+            const terrs = isNationalOverviewView ? [] : ((nationalDataStructure[currentSelectedDivision] || {}).territories || []);
+            
+            if (isNationalOverviewView) {
+                Object.keys(nationalDataStructure).forEach(div => {
+                    (nationalDataStructure[div].territories || []).forEach(terr => {
+                        processTerritorySummary(div, terr);
+                    });
+                });
+            } else {
+                terrs.forEach(terr => {
+                    processTerritorySummary(currentSelectedDivision, terr);
+                });
+            }
+
+            function processTerritorySummary(div, terr) {
+                const safeKey = `${div}_${terr}`.replace(/[.#$\/\[\]]/g, "_");
+                let terrData = [];
+                if (!isNationalOverviewView && currentSelectedDivision === div && currentSelectedTerritory === terr && !isDsmUser && !isNsmUser) {
+                    document.querySelectorAll('#tableBody1 tr').forEach(row => {
+                        const inputs = row.querySelectorAll('input');
+                        if (inputs.length > 0) {
+                            terrData.push({
+                                orderTarget: inputs[4].value, orderAcv: inputs[5].value, cuAcv: inputs[6].value,
+                                todayImsTarget: inputs[7].value, todayImsAcv: inputs[8].value, monthImsTarget: inputs[9].value, cuAcvVal: inputs[10].value,
+                                memoTodayTgt: inputs[12].value, memoAch: inputs[13].value, memoMonthTgt: inputs[14].value, memoMonthAch: inputs[15].value,
+                                pgTodayTgt: inputs[17].value, pgAch: inputs[18].value, pgMonthTgt: inputs[19].value, pgMonthAch: inputs[20].value,
+                                busRetlTgt: inputs[22].value, tAch: inputs[23].value, newOutlTgt: inputs[25].value,
+                                achieve: inputs[26].value, qAch: inputs[27].value, collectionTg: inputs[28].value,
+                                acvVal: inputs[29].value, cuVal: inputs[30].value, fanTg: inputs[31].value,
+                                fanAch: inputs[32].value, fanColl: inputs[33].value, adminComments: inputs[35] ? inputs[35].value : ''
+                            });
+                        }
+                    });
+                } else {
+                    terrData = (globalAllReportsData[safeKey] || {}).data1 || [];
+                }
+
+                const terrReport = globalAllReportsData[safeKey] || {};
+                const lastUpdatedTime = (isTerritoryThirtyPercentUpdated(terrReport) && terrReport.lastUpdated) ? terrReport.lastUpdated : "Not Updated";
+
+                let orderTgt = 0, orderAcv = 0, cuAcv = 0, todayImsTgt = 0, todayImsAcv = 0, monthIms = 0, cuAcvVal = 0;
+                let memoTodayTgt = 0, memoAch = 0, memoMonthTgt = 0, memoMonthAch = 0;
+                let pgTodayTgt = 0, pgAch = 0, pgMonthTgt = 0, pgMonthAch = 0;
+                let busRetlTgt = 0, tAch = 0, newOutlTgt = 0, achieve = 0, qAch = 0, coll = 0, acvVal = 0, cuVal = 0;
+                let fanTg = 0, fanAch = 0, fanColl = 0;
+                let sampleAdminComment = "";
+
+                terrData.forEach(row => {
+                    orderTgt += parseFloat(row.orderTarget) || 0;
+                    orderAcv += parseFloat(row.orderAcv) || 0;
+                    cuAcv += parseFloat(row.cuAcv) || 0;
+                    todayImsTgt += parseFloat(row.todayImsTarget) || 0;
+                    todayImsAcv += parseFloat(row.todayImsAcv) || 0;
+                    monthIms += parseFloat(row.monthImsTarget) || 0;
+                    cuAcvVal += parseFloat(row.cuAcvVal) || 0;
+                    memoTodayTgt += parseFloat(row.memoTodayTgt) || 0;
+                    memoAch += parseFloat(row.memoAch) || 0;
+                    memoMonthTgt += parseFloat(row.memoMonthTgt) || 0;
+                    memoMonthAch += parseFloat(row.memoMonthAch) || 0;
+                    pgTodayTgt += parseFloat(row.pgTodayTgt) || 0;
+                    pgAch += parseFloat(row.pgAch) || 0;
+                    pgMonthTgt += parseFloat(row.pgMonthTgt) || 0;
+                    pgMonthAch += parseFloat(row.pgMonthAch) || 0;
+                    busRetlTgt += parseFloat(row.busRetlTgt) || 0;
+                    tAch += parseFloat(row.tAch) || 0;
+                    newOutlTgt += parseFloat(row.newOutlTgt) || 0;
+                    achieve += parseFloat(row.achieve) || 0;
+                    qAch += parseFloat(row.qAch) || 0;
+                    coll += parseFloat(row.collectionTg) || 0;
+                    acvVal += parseFloat(row.acvVal) || 0;
+                    cuVal += parseFloat(row.cuVal) || 0;
+                    fanTg += parseFloat(row.fanTg) || 0;
+                    fanAch += parseFloat(row.fanAch) || 0;
+                    fanColl += parseFloat(row.fanColl) || 0;
+                    if(row.adminComments) sampleAdminComment = row.adminComments;
+                });
+
+                divOrderTgt += orderTgt; divOrderAcv += orderAcv; divCuAcv += cuAcv;
+                divTodayImsTgt += todayImsTgt; divTodayImsAcv += todayImsAcv; divMonthIms += monthIms; divCuAcvVal += cuAcvVal;
+                divMemoTodayTgt += memoTodayTgt; divMemoAch += memoAch; divMemoMonthTgt += memoMonthTgt; divMemoMonthAch += memoMonthAch;
+                divPgTodayTgt += pgTodayTgt; divPgAch += pgAch; divPgMonthTgt += pgMonthTgt; divPgMonthAch += pgMonthAch;
+                divBusRetlTgt += busRetlTgt; divTAch += tAch;
+                divNewOutlTgt += newOutlTgt; divAchieve += achieve; divQAch += qAch;
+                divColl += coll; divAcvVal += acvVal; divCuVal += cuVal;
+                divFanTg += fanTg; divFanAch += fanAch; divFanColl += fanColl;
+
+                let percent1 = monthIms > 0 ? ((cuAcvVal / monthIms) * 100).toFixed(1) + '%' : '-';
+                let memoPercent = memoMonthTgt > 0 ? ((memoMonthAch / memoMonthTgt) * 100).toFixed(1) + '%' : '-';
+                let pgPercent = pgMonthTgt > 0 ? ((pgMonthAch / pgMonthTgt) * 100).toFixed(1) + '%' : '-';
+                let percent2 = busRetlTgt > 0 ? ((tAch / busRetlTgt) * 100).toFixed(1) + '%' : '-';
+
+                const timeBadgeHtml = lastUpdatedTime !== "Not Updated" 
+                    ? `<span class="time-badge-pro">🕒 ${lastUpdatedTime}</span>` 
+                    : `<span class="time-badge-pro not-updated">⚠️ Not Updated</span>`;
+
+                const summaryAdminReadonly = (!isAdminUser && !isNsmUser && !isDsmUser) || isNationalOverviewView ? "readonly" : "";
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><b>[${summaryTbody.children.length + 1}]</b></td>
+                    <td>${timeBadgeHtml}</td>
+                    <td style="font-weight: bold; text-align: left;">${div} - ${terr}</td>
+                    <td>${orderTgt.toLocaleString()}</td><td>${orderAcv.toLocaleString()}</td><td>${cuAcv.toLocaleString()}</td>
+                    <td>${todayImsTgt.toLocaleString()}</td><td>${todayImsAcv.toLocaleString()}</td><td>${monthIms.toLocaleString()}</td><td>${cuAcvVal.toLocaleString()}</td><td>${percent1}</td>
+                    <td>${memoTodayTgt.toLocaleString()}</td><td>${memoAch.toLocaleString()}</td><td>${memoMonthTgt.toLocaleString()}</td><td>${memoMonthAch.toLocaleString()}</td><td>${memoPercent}</td>
+                    <td>${pgTodayTgt.toLocaleString()}</td><td>${pgAch.toLocaleString()}</td><td>${pgMonthTgt.toLocaleString()}</td><td>${pgMonthAch.toLocaleString()}</td><td>${pgPercent}</td>
+                    <td>${busRetlTgt.toLocaleString()}</td><td>${tAch.toLocaleString()}</td><td>${percent2}</td>
+                    <td>${newOutlTgt.toLocaleString()}</td><td>${achieve.toLocaleString()}</td><td>${qAch.toLocaleString()}</td>
+                    <td>${coll.toLocaleString()}</td><td>${acvVal.toLocaleString()}</td><td>${cuVal.toLocaleString()}</td>
+                    <td>${fanTg.toLocaleString()}</td><td>${fanAch.toLocaleString()}</td><td>${fanColl.toLocaleString()}</td>
+                    <td>-</td>
+                    <td style="text-align: left;"><input type="text" class="text-input" value="${sampleAdminComment || ''}" ${summaryAdminReadonly} placeholder="Management comment..." style="background: #fefce8; color: #854d0e; font-weight: bold; width: 140px;" oninput="updateSummaryAdminComment('${terr}', this.value)"></td>
+                `;
+                summaryTbody.appendChild(tr);
+            }
+
+            summaryTfoot.innerHTML = `
+                <tr style="background-color: #d1fae5; font-weight: 800; color: #065f46;">
+                    <td colspan="3" style="text-align: right;">Total Overview:</td>
+                    <td>${divOrderTgt.toLocaleString()}</td><td>${divOrderAcv.toLocaleString()}</td><td>${divCuAcv.toLocaleString()}</td>
+                    <td>${divTodayImsTgt.toLocaleString()}</td><td>${divTodayImsAcv.toLocaleString()}</td><td>${divMonthIms.toLocaleString()}</td><td>${divCuAcvVal.toLocaleString()}</td><td>${divMonthIms > 0 ? ((divCuAcvVal / divMonthIms) * 100).toFixed(1) + '%' : '-'}</td>
+                    <td>${divMemoTodayTgt.toLocaleString()}</td><td>${divMemoAch.toLocaleString()}</td><td>${divMemoMonthTgt.toLocaleString()}</td><td>${divMemoMonthAch.toLocaleString()}</td><td>${divMemoMonthTgt > 0 ? ((divMemoMonthAch / divMemoMonthTgt) * 100).toFixed(1) + '%' : '-'}</td>
+                    <td>${divPgTodayTgt.toLocaleString()}</td><td>${divPgAch.toLocaleString()}</td><td>${divPgMonthTgt.toLocaleString()}</td><td>${divPgMonthAch.toLocaleString()}</td><td>${divPgMonthTgt > 0 ? ((divPgMonthAch / divPgMonthTgt) * 100).toFixed(1) + '%' : '-'}</td>
+                    <td>${divBusRetlTgt.toLocaleString()}</td><td>${divTAch.toLocaleString()}</td><td>${divBusRetlTgt > 0 ? ((divTAch / divBusRetlTgt) * 100).toFixed(1) + '%' : '-'}</td>
+                    <td>${divNewOutlTgt.toLocaleString()}</td><td>${divAchieve.toLocaleString()}</td><td>${divQAch.toLocaleString()}</td>
+                    <td>${divColl.toLocaleString()}</td><td>${divAcvVal.toLocaleString()}</td><td>${divCuVal.toLocaleString()}</td>
+                    <td>${divFanTg.toLocaleString()}</td><td>${divFanAch.toLocaleString()}</td><td>${divFanColl.toLocaleString()}</td>
+                    <td></td><td></td>
+                </tr>
+            `;
+        }
+
+        window.openImsRankingModal = async function(orderType) {
+            const modalBody = document.getElementById('imsRankingTableBody');
+            modalBody.innerHTML = `<tr><td colspan="8">Loading data...</td></tr>`;
+            document.getElementById('imsRankingModal').style.display = 'flex';
+
+            try {
+                const snapshot = await get(ref(db, 'reports'));
+                const allReports = snapshot.exists() ? snapshot.val() : {};
+                let combined = [];
+
+                Object.keys(nationalDataStructure).forEach(div => {
+                    (nationalDataStructure[div].territories || []).forEach(terr => {
+                        const safeKey = `${div}_${terr}`.replace(/[.#$\/\[\]]/g, "_");
+                        let terrData = [];
+                        if (!isNationalOverviewView && currentSelectedDivision === div && currentSelectedTerritory === terr && !isDsmUser && !isNsmUser) {
+                            document.querySelectorAll('#tableBody1 tr').forEach(row => {
+                                const inputs = row.querySelectorAll('input');
+                                if (inputs.length > 0) {
+                                    terrData.push({ monthImsTarget: inputs[9].value, cuAcvVal: inputs[10].value, foName: inputs[2].value, pointName: inputs[3].value });
+                                }
+                            });
+                        } else {
+                            terrData = (allReports[safeKey] || {}).data1 || [];
+                        }
+
+                        terrData.forEach(row => {
+                            const mt = parseFloat(row.monthImsTarget) || 0;
+                            const cv = parseFloat(row.cuAcvVal) || 0;
+                            const pct = mt > 0 ? (cv / mt) * 100 : 0;
+                            if (row.foName && row.foName.trim() !== "") {
+                                combined.push({ div, terr, foName: row.foName, pointName: row.pointName || '-', monthImsTarget: mt, cuAcvVal: cv, percentage: pct });
+                            }
+                        });
+                    });
+                });
+
+                combined.sort((a, b) => orderType === 'desc' ? b.percentage - a.percentage : a.percentage - b.percentage);
+                modalBody.innerHTML = "";
+                combined.forEach((item, index) => {
+                    modalBody.innerHTML += `
+                        <tr>
+                            <td><b>#${index + 1}</b></td>
+                            <td style="font-weight: bold;">${item.div}</td>
+                            <td>${item.terr}</td>
+                            <td style="font-weight: bold; color: #0284c7;">${item.foName}</td>
+                            <td>${item.pointName}</td>
+                            <td>${item.monthImsTarget.toLocaleString()}</td>
+                            <td>${item.cuAcvVal.toLocaleString()}</td>
+                            <td style="font-weight: 900; color: ${item.percentage >= 100 ? '#059669' : '#dc2626'};">${item.percentage.toFixed(1)}%</td>
+                        </tr>
+                    `;
+                });
+            } catch (e) { modalBody.innerHTML = `<tr><td colspan="8">Error loading ranking.</td></tr>`; }
+        };
+        window.closeImsRankingModal = function() { document.getElementById('imsRankingModal').style.display = 'none'; };
+
+        window.openFanBookingAnalysisModal = function() {
+            const modalBody = document.getElementById('fanAnalysisTableBody');
+            const modalFoot = document.getElementById('fanAnalysisTableFoot');
+            modalBody.innerHTML = ""; modalFoot.innerHTML = "";
+            let globalSl = 0, tTg = 0, tAch = 0, tColl = 0;
+
+            Object.keys(nationalDataStructure).forEach(div => {
+                (nationalDataStructure[div].territories || []).forEach(terr => {
+                    const safeKey = `${div}_${terr}`.replace(/[.#$\/\[\]]/g, "_");
+                    let terrData = (globalAllReportsData[safeKey] || {}).data1 || [];
+                    terrData.forEach(row => {
+                        globalSl++;
+                        const tg = parseFloat(row.fanTg) || 0, ach = parseFloat(row.fanAch) || 0, col = parseFloat(row.fanColl) || 0;
+                        tTg += tg; tAch += ach; tColl += col;
+                        let varVal = ach - tg;
+                        modalBody.innerHTML += `
+                            <tr>
+                                <td>${globalSl}</td>
+                                <td style="font-weight: bold;">${div}</td>
+                                <td>${terr}</td>
+                                <td>${row.foName || '-'}</td>
+                                <td>${row.pointName || '-'}</td>
+                                <td>${tg.toLocaleString()}</td><td>${ach.toLocaleString()}</td><td>${col.toLocaleString()}</td>
+                                <td>${tg > 0 ? ((ach / tg) * 100).toFixed(1) + '%' : '0%'}</td>
+                                <td style="color: ${varVal >= 0 ? '#059669' : '#dc2626'};">${varVal >= 0 ? `+${varVal} (Surplus)` : `${varVal} (Shortage)`}</td>
+                            </tr>
+                        `;
+                    });
+                });
+            });
+
+            modalFoot.innerHTML = `<tr style="background:#d1fae5; font-weight:800; color:#065f46;"><td colspan="5" style="text-align:right;">Total:</td><td>${tTg.toLocaleString()}</td><td>${tAch.toLocaleString()}</td><td>${tColl.toLocaleString()}</td><td>${tTg > 0 ? ((tAch / tTg) * 100).toFixed(1) + '%' : '0%'}</td><td>${tAch - tTg}</td></tr>`;
+            document.getElementById('fanAnalysisModal').style.display = 'flex';
+        };
+        window.closeFanBookingAnalysisModal = function() { document.getElementById('fanAnalysisModal').style.display = 'none'; };
+
+        function appendRowWithData(tbody, data, sl, readOnlyMode = false) {
+            const timeVal = data.lastUpdatedTime || "Not Updated";
+            const timeBadgeHtml = timeVal !== "Not Updated" ? `<span class="time-badge-pro">🕒 ${timeVal}</span>` : `<span class="time-badge-pro not-updated">⚠️ Not Updated</span>`;
+            const genReadonly = readOnlyMode ? "readonly" : "";
+            const adminReadonly = (isNationalOverviewView || (!isAdminUser && !isNsmUser && !isDsmUser)) ? "readonly" : "";
+
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+                <td><input type="number" class="short-input sl-no" value="${sl}" ${genReadonly}></td>
+                <td>${timeBadgeHtml}</td>
+                <td><input type="text" class="text-input" value="${data.territory || currentSelectedTerritory}" readonly style="background:#f1f5f9; color:#475569;"></td>
+                <td><input type="text" class="text-input" value="${data.foName || ''}" ${genReadonly}></td>
+                <td><input type="text" class="text-input" value="${data.pointName || ''}" ${genReadonly}></td>
+                <td><input type="number" class="num-input calc" value="${data.orderTarget || 0}" ${genReadonly}></td>
+                <td><input type="number" class="num-input calc" value="${data.orderAcv || 0}" ${genReadonly}></td>
+                <td><input type="number" class="num-input calc" value="${data.cuAcv || 0}" ${genReadonly}></td>
+                <td><input type="number" class="num-input calc" value="${data.todayImsTarget || 0}" ${genReadonly}></td>
+                <td><input type="number" class="num-input calc" value="${data.todayImsAcv || 0}" ${genReadonly}></td>
+                <td><input type="number" class="num-input calc" value="${data.monthImsTarget || 0}" ${genReadonly}></td>
+                <td><input type="number" class="num-input calc" value="${data.cuAcvVal || 0}" ${genReadonly}></td>
+                <td><input type="text" class="short-input percent-field-1" value="${data.percent1 || '-'}" readonly></td>
+                <td><input type="number" class="short-input calc" value="${data.memoTodayTgt || 0}" ${genReadonly}></td>
+                <td><input type="number" class="short-input calc" value="${data.memoAch || 0}" ${genReadonly}></td>
+                <td><input type="number" class="short-input calc" value="${data.memoMonthTgt || 0}" ${genReadonly}></td>
+                <td><input type="number" class="short-input calc" value="${data.memoMonthAch || 0}" ${genReadonly}></td>
+                <td><input type="text" class="short-input memo-percent-field" value="${data.memoPercent || '-'}" readonly></td>
+                <td><input type="number" class="short-input calc" value="${data.pgTodayTgt || 0}" ${genReadonly}></td>
+                <td><input type="number" class="short-input calc" value="${data.pgAch || 0}" ${genReadonly}></td>
+                <td><input type="number" class="short-input calc" value="${data.pgMonthTgt || 0}" ${genReadonly}></td>
+                <td><input type="number" class="short-input calc" value="${data.pgMonthAch || 0}" ${genReadonly}></td>
+                <td><input type="text" class="short-input pg-percent-field" value="${data.pgPercent || '-'}" readonly></td>
+                <td><input type="number" class="short-input calc" value="${data.busRetlTgt || 0}" ${genReadonly}></td>
+                <td><input type="number" class="short-input calc" value="${data.tAch || 0}" ${genReadonly}></td>
+                <td><input type="text" class="short-input percent-field-2" value="${data.percent2 || '-'}" readonly></td>
+                <td><input type="number" class="short-input calc" value="${data.newOutlTgt || 0}" ${genReadonly}></td>
+                <td><input type="number" class="short-input calc" value="${data.achieve || 0}" ${genReadonly}></td>
+                <td><input type="number" class="short-input calc" value="${data.qAch || 0}" ${genReadonly}></td>
+                <td><input type="number" class="num-input calc" value="${data.collectionTg || 0}" ${genReadonly}></td>
+                <td><input type="number" class="num-input calc" value="${data.acvVal || 0}" ${genReadonly}></td>
+                <td><input type="number" class="num-input calc" value="${data.cuVal || 0}" ${genReadonly}></td>
+                <td><input type="number" class="num-input calc" value="${data.fanTg || 0}" ${genReadonly}></td>
+                <td><input type="number" class="num-input calc" value="${data.fanAch || 0}" ${genReadonly}></td>
+                <td><input type="number" class="num-input calc" value="${data.fanColl || 0}" ${genReadonly}></td>
+                <td><input type="text" class="text-input" value="${data.remarks || ''}" ${genReadonly}></td>
+                <td><input type="text" class="text-input" value="${data.adminComments || ''}" ${adminReadonly} placeholder="Management comment..." style="background: #fefce8; color: #854d0e; font-weight: bold;"></td>
+                <td>${readOnlyMode ? '-' : `<button type="button" class="btn-row-delete" onclick="deleteRow(this)">🗑️ Delete</button>`}</td>
+            `;
+            tbody.appendChild(newRow);
+        }
+
+        window.addRow = function() {
+            if (!isAdminUser) { alert("Permission denied."); return; }
+            if (isNationalOverviewView) { alert("Select a specific territory first!"); return; }
+            addRowToTable(document.getElementById('tableBody1'));
+            addRowToTable(document.getElementById('tableBody2'));
+            calculateTotals();
+            triggerAutoSave();
+        };
+
+        function addRowToTable(tbody) {
+            const rowCount = tbody.children.length + 1;
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+                <td><input type="number" class="short-input sl-no" value="${rowCount}"></td>
+                <td><span class="time-badge-pro not-updated">⚠️ Not Updated</span></td>
+                <td><input type="text" class="text-input" value="${currentSelectedTerritory}" readonly style="background:#f1f5f9; color:#475569;"></td>
+                <td><input type="text" class="text-input" value=""></td><td><input type="text" class="text-input" value=""></td>
+                <td><input type="number" class="num-input calc" value="0"></td><td><input type="number" class="num-input calc" value="0"></td><td><input type="number" class="num-input calc" value="0"></td>
+                <td><input type="number" class="num-input calc" value="0"></td><td><input type="number" class="num-input calc" value="0"></td><td><input type="number" class="num-input calc" value="0"></td><td><input type="number" class="num-input calc" value="0"></td><td><input type="text" class="short-input percent-field-1" value="-" readonly></td>
+                <td><input type="number" class="short-input calc" value="0"></td><td><input type="number" class="short-input calc" value="0"></td><td><input type="number" class="short-input calc" value="0"></td><td><input type="number" class="short-input calc" value="0"></td><td><input type="text" class="short-input memo-percent-field" value="-" readonly></td>
+                <td><input type="number" class="short-input calc" value="0"></td><td><input type="number" class="short-input calc" value="0"></td><td><input type="number" class="short-input calc" value="0"></td><td><input type="number" class="short-input calc" value="0"></td><td><input type="text" class="short-input pg-percent-field" value="-" readonly></td>
+                <td><input type="number" class="short-input calc" value="0"></td><td><input type="number" class="short-input calc" value="0"></td><td><input type="text" class="short-input percent-field-2" value="-" readonly></td>
+                <td><input type="number" class="short-input calc" value="0"></td><td><input type="number" class="short-input calc" value="0"></td><td><input type="number" class="short-input calc" value="0"></td>
+                <td><input type="number" class="num-input calc" value="0"></td><td><input type="number" class="num-input calc" value="0"></td><td><input type="number" class="num-input calc" value="0"></td>
+                <td><input type="number" class="num-input calc" value="0"></td><td><input type="number" class="num-input calc" value="0"></td><td><input type="number" class="num-input calc" value="0"></td>
+                <td><input type="text" class="text-input" value=""></td>
+                <td><input type="text" class="text-input" value="" placeholder="Management comment..." style="background: #fefce8; color: #854d0e; font-weight: bold;" ${!isAdminUser && !isNsmUser && !isDsmUser ? 'readonly' : ''}></td>
+                <td><button type="button" class="btn-row-delete" onclick="deleteRow(this)">🗑️ Delete</button></td>
+            `;
+            tbody.appendChild(newRow);
+        }
+
+        window.deleteRow = function(button) {
+            if (!isAdminUser) { alert("Permission denied."); return; }
+            if (confirm("Delete this row?")) {
+                button.closest('tr').remove();
+                calculateTotals();
+                triggerAutoSave();
+            }
+        };
+
+        function calculateTotals() {
+            const calcTable = (tbodyId, prefix) => {
+                const rows = document.querySelectorAll(`#${tbodyId} tr`);
+                const colIndices = [5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 18, 19, 20, 21, 23, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34];
+                const totals = {};
+                colIndices.forEach(idx => totals[idx] = 0);
+
+                rows.forEach(row => {
+                    if (row.style.display !== "none") {
+                        const mTarget = parseFloat(row.cells[10]?.querySelector('input')?.value) || 0;
+                        const cVal = parseFloat(row.cells[11]?.querySelector('input')?.value) || 0;
+                        const p1 = row.querySelector('.percent-field-1');
+                        if (p1) p1.value = mTarget > 0 ? ((cVal / mTarget) * 100).toFixed(1) + '%' : '-';
+
+                        colIndices.forEach(idx => {
+                            const inp = row.cells[idx]?.querySelector('input');
+                            if (inp) totals[idx] += parseFloat(inp.value) || 0;
+                        });
+                    }
+                });
+
+                const totalIDs = [
+                    `${prefix}-order-tgt`, `${prefix}-order-acv`, `${prefix}-cu-acv`, 
+                    `${prefix}-today-ims-tgt`, `${prefix}-today-ims-acv`, `${prefix}-month-ims-tgt`, `${prefix}-cu-acv-val`, 
+                    `${prefix}-memo-today-tgt`, `${prefix}-memo-ach`, `${prefix}-memo-month-tgt`, `${prefix}-memo-month-ach`,
+                    `${prefix}-pg-today-tgt`, `${prefix}-pg-ach`, `${prefix}-pg-month-tgt`, `${prefix}-pg-month-ach`,
+                    `${prefix}-bus-retl-tgt`, `${prefix}-t-ach`, `${prefix}-new-outl-tgt`,
+                    `${prefix}-achieve`, `${prefix}-q-ach`, `${prefix}-coll-tg`, `${prefix}-acv-val`, `${prefix}-cu-val`,
+                    `${prefix}-fan-tg`, `${prefix}-fan-ach`, `${prefix}-fan-coll`
+                ];
+
+                colIndices.forEach((colIdx, i) => {
+                    if (document.getElementById(totalIDs[i])) {
+                        document.getElementById(totalIDs[i]).innerText = totals[colIdx].toLocaleString();
+                    }
+                });
+            };
+
+            calcTable('tableBody1', 'tot1');
+            calcTable('tableBody2', 'tot2');
+            renderSummaryTables();
+        }
+
+        document.getElementById('reportTable1').addEventListener('input', () => { calculateTotals(); triggerAutoSave(); });
+        document.getElementById('reportTable2').addEventListener('input', () => { calculateTotals(); triggerAutoSave(); });
+
+        window.captureSummaryTableImage = function() {
+            const el = document.getElementById('summaryCaptureArea');
+            html2canvas(el, { scale: 2 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'Summary_Report.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+        };
+
+        window.captureFullTableImage = function(tableNum) {
+            const el = document.getElementById('captureArea' + tableNum);
+            html2canvas(el, { scale: 2 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `Table${tableNum}_Report.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+        };
+    </script>
+</body>
+</html>
